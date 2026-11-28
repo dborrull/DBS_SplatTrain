@@ -29,9 +29,18 @@ TIPS = {
                "(needs a Postshot Studio licence: its command line does not run on the free one).",
     "steps": "Training steps. Brush: 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
              "7000 for a quick test. Postshot is faster and counts in thousands (30000 -> 30k steps).",
-    "max_splats": "Postshot only: the most splats it may create. Postshot makes many small splats, so a "
-                  "proxy made afterwards leaves holes: cap them here instead (300000 is light in the "
-                  "viewer; 1000000+ for the finest detail).",
+    "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
+                  "way, often fewer streaks where the shot shows little (ground seen at a low angle). "
+                  "Splat ADC: the classic method, like Brush; it has no cap, so 'max splats' is ignored.",
+    "anti_aliasing": "Train with anti-aliasing: steadier fine detail (leaves, thin lines) when the camera "
+                     "moves closer or further away.",
+    "sky_model": "Add a sky around the scene, so the sky is not left to loose splats.",
+    "max_splats": "The most splats training may create (Brush and Postshot). 300000 is light in the viewer; "
+                  "1000000+ for the finest detail. Postshot makes many small splats, so a proxy made "
+                  "afterwards leaves holes: cap them here instead. 0 = the trainer's own limit.",
+    "sh_degree": "How much a splat's colour changes with the viewing angle (shine, reflections). 3: full. "
+                 "0: one colour per splat, about 4 times lighter and faster in the viewer; fine for "
+                 "background splats.",
     "photo_comp": "Postshot only: photometric compensation, evens out exposure between frames and set "
                   "photos.",
     "max_res": "Images bigger than this are scaled down for training.",
@@ -97,8 +106,14 @@ Group {
  steps 30000
  addUserKnob {3 max_res l "max resolution" -STARTLINE%(max_res_t)s}
  max_res 1920
- addUserKnob {3 max_splats l "max splats" +STARTLINE +HIDDEN%(max_splats_t)s}
+ addUserKnob {3 max_splats l "max splats" +STARTLINE%(max_splats_t)s}
  max_splats 300000
+ addUserKnob {4 sh_degree l "SH degree" -STARTLINE M {0 1 2 3}%(sh_degree_t)s}
+ sh_degree 3
+ addUserKnob {26 div_postshot l postshot +HIDDEN}
+ addUserKnob {4 ps_profile l profile +HIDDEN M {Splat3 "Splat MCMC" "Splat ADC"}%(ps_profile_t)s}
+ addUserKnob {6 anti_aliasing l anti-aliasing +STARTLINE +HIDDEN%(anti_aliasing_t)s}
+ addUserKnob {6 sky_model l "sky model" -STARTLINE +HIDDEN%(sky_model_t)s}
  addUserKnob {6 photo_comp l "photo compensation" -STARTLINE +HIDDEN%(photo_comp_t)s}
  addUserKnob {26 div_run l run}
  addUserKnob {22 run_all l "<b>  Export + Train  </b>" +STARTLINE T %(py_all)s}

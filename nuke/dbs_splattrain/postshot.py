@@ -12,12 +12,15 @@ Checked with Postshot v1.1.69 on the exported datasets:
 - Postshot makes many small, opaque splats (883k in 3000 steps on the park shot, Brush 327k in
   30000), so a decimated proxy leaves holes: the number of splats is capped while training instead
   (--max-num-splats), which Postshot spreads well.
+Options in the node's Postshot section: profile (Splat3, Splat MCMC, Splat ADC), anti-aliasing,
+sky model, photometric compensation.
 """
 
 import os
 import re
 
 DEFAULT_CLI = "C:/Program Files/Jawset Postshot/bin/postshot-cli.exe"
+PROFILES = ("Splat3", "Splat MCMC", "Splat ADC")
 
 
 def find_cli():
@@ -30,19 +33,28 @@ def find_cli():
     return ""
 
 
-def command(cli, data, out_ply, steps, max_res, max_splats, photo_comp=False):
+def command(cli, data, out_ply, steps, max_res, max_splats, photo_comp=False, profile="Splat3",
+            anti_aliasing=False, sky=False, sh_degree=3):
     """The postshot-cli train command for an exported dataset. steps: training steps (Postshot
-    counts in thousands: 30000 -> 30); max_splats: number of splats (Postshot: thousands)."""
+    counts in thousands: 30000 -> 30); max_splats: number of splats (Postshot: thousands; 0 =
+    Postshot's own limit; the 'Splat ADC' profile has no cap and ignores it)."""
     cmd = [cli, "train", "-i", os.path.join(data, "images"), os.path.join(data, "sparse", "0")]
     masks = os.path.join(data, "masks")
     if os.path.isdir(masks) and os.listdir(masks):
         cmd += ["--import-masks", masks, "--mask-mode", "occluders"]
-    cmd += ["--no-recenter-points",
+    if profile not in PROFILES:
+        profile = "Splat3"
+    cmd += ["-p", profile, "--no-recenter-points",
             "-s", str(max(1, int(round(steps / 1000.0)))),
             "--max-image-size", str(int(max_res)),
-            "--max-num-splats", str(max(1, int(round(max_splats / 1000.0)))),
+            "--max-sh-degree", str(min(3, max(0, int(sh_degree)))),
             "--photo-comp", "true" if photo_comp else "false",
-            "--export-splat", out_ply]
+            "--anti-aliasing", "true" if anti_aliasing else "false"]
+    if max_splats > 0:
+        cmd += ["--max-num-splats", str(max(1, int(round(max_splats / 1000.0))))]
+    if sky:
+        cmd += ["--create-sky-model"]
+    cmd += ["--export-splat", out_ply]
     return cmd
 
 

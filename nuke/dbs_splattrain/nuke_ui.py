@@ -344,6 +344,10 @@ def _start_train(node, then=None):
     cmd = [brush, data, "--total-steps", str(steps), "--export-every", str(every),
            "--export-path", exports, "--export-name", "progress_{iter}.ply",
            "--eval-every", str(10 ** 9), "--max-resolution", str(int(node["max_res"].value()))]
+    max_splats, sh = _splat_knobs(node)
+    if max_splats > 0:
+        cmd += ["--max-splats", str(max_splats)]
+    cmd += ["--sh-degree", str(sh)]
     log = os.path.join(out, "train.log")
     _set_status(node, "training: starting...", "training 0%")
 
@@ -382,6 +386,15 @@ def _start_train(node, then=None):
     _run_async(node, cmd, log, done, poll)
 
 
+def _splat_knobs(node):
+    """(max splats, 0 = the trainer's own limit; SH degree 0-3), for both trainers. Nodes made
+    before these knobs: no limit, degree 3, as they trained then."""
+    knobs = node.knobs()
+    max_splats = max(0, int(node["max_splats"].value())) if "max_splats" in knobs else 0
+    sh = int(node["sh_degree"].value()) if "sh_degree" in knobs else 3
+    return max_splats, min(3, max(0, sh))
+
+
 def _start_train_postshot(node, out, data, then=None):
     """Postshot Studio's command line on the same dataset (see postshot.py for what was checked).
     Its progress is read from the log, where it rewrites one line."""
@@ -391,16 +404,20 @@ def _start_train_postshot(node, out, data, then=None):
         raise SplatError("Postshot not found: set 'postshot' in the Settings tab (postshot-cli.exe, "
                          "Postshot Studio).")
     steps = max(1000, int(node["steps"].value()))
-    max_splats = int(node["max_splats"].value()) if "max_splats" in node.knobs() else 300000
-    photo_comp = bool(node["photo_comp"].value()) if "photo_comp" in node.knobs() else False
+    max_splats, sh = _splat_knobs(node)
+    knobs = node.knobs()
+    photo_comp = bool(node["photo_comp"].value()) if "photo_comp" in knobs else False
+    profile = node["ps_profile"].value() if "ps_profile" in knobs else "Splat3"
+    aa = bool(node["anti_aliasing"].value()) if "anti_aliasing" in knobs else False
+    sky = bool(node["sky_model"].value()) if "sky_model" in knobs else False
     exports = os.path.join(out, "splats")
     if not os.path.isdir(exports):
         os.makedirs(exports)
     name = os.path.join(exports, "splat_postshot_%d.ply" % steps)
     if os.path.exists(name):
         os.remove(name)
-    cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()), max(1000, max_splats),
-                           photo_comp)
+    cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()),
+                           max(1000, max_splats) if max_splats > 0 else 0, photo_comp, profile, aa, sky, sh)
     log = os.path.join(out, "train.log")
     _set_status(node, "training with Postshot: starting...", "training 0%")
 
@@ -640,7 +657,7 @@ def knob_changed(node, knob):
 def _trainer_knobs(node):
     """Postshot's own knobs show only when it is the trainer."""
     on = _trainer(node) == "Postshot"
-    for k in ("max_splats", "photo_comp"):
+    for k in ("div_postshot", "ps_profile", "anti_aliasing", "sky_model", "photo_comp"):
         if k in node.knobs():
             node[k].setVisible(on)
 

@@ -103,10 +103,20 @@ tracker points, masks, set photos), and the splat comes back the same way, in th
 
 - **Brush** (free, open source): the default.
 - **Postshot** (needs Postshot Studio): faster (the park shot, 80 frames, 30000
-  steps: about 5 min, Brush about 20; RTX 4060 Ti). Two more knobs show:
-  - **max splats**: the most splats it may create (300000 by default). Postshot makes many small
-    splats, so a proxy made afterwards leaves holes; cap them here instead.
+  steps: about 5 min, Brush about 20; RTX 4060 Ti). A **postshot** section shows, only for it:
+  - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
+    Splat ADC (the classic method; no cap, so it ignores max splats).
+  - **anti-aliasing**: steadier fine detail when the camera moves closer or further away.
+  - **sky model**: a sky around the scene instead of loose splats.
   - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
+
+For both trainers:
+
+- **max splats**: the most splats training may create (300000 by default, light in the viewer;
+  1000000+ for the finest detail; 0 = the trainer's own limit). Postshot makes many small splats,
+  so a proxy made afterwards leaves holes: cap them here instead.
+- **SH degree**: how much a splat's colour changes with the viewing angle (shine, reflections).
+  3 is full; 0 is one colour per splat, about 4 times lighter, fine for background splats.
 
 Or step by step: **1. export** (frames every N, cameras, tracker points, then the photos if any), **2. train** (Brush). Files go to `work folder` (Settings tab), by default
 `<script folder>/DBS_SplatTrain/<node name>/`: `dataset/`, `splats/splat_<steps>.ply`,

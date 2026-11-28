@@ -3,9 +3,11 @@
 """Train an exported dataset with Postshot (Studio licence) and time it (plain Python).
 
 python tools/DBS_train_postshot.py <dataset_dir> [--steps 30000] [--max-splats 300000]
-    [--max-resolution 1920] [--photo-comp] [--postshot "C:/Program Files/Jawset Postshot/bin/postshot-cli.exe"]
+    [--max-resolution 1920] [--photo-comp] [--profile "Splat MCMC"] [--anti-aliasing] [--sky]
+    [--postshot "C:/Program Files/Jawset Postshot/bin/postshot-cli.exe"]
 
-Writes <dataset_dir>_exports/splat_postshot_<steps>.ply, in the track's world (as Brush's).
+Writes <dataset_dir>_exports/splat_postshot_<steps>[_mcmc|_adc][_aa][_sky].ply, in the track's
+world (as Brush's).
 """
 
 import argparse
@@ -25,14 +27,21 @@ def main():
     ap.add_argument("--max-splats", type=int, default=300000)
     ap.add_argument("--max-resolution", type=int, default=1920)
     ap.add_argument("--photo-comp", action="store_true")
+    ap.add_argument("--profile", default="Splat3", choices=postshot.PROFILES)
+    ap.add_argument("--anti-aliasing", action="store_true")
+    ap.add_argument("--sky", action="store_true")
+    ap.add_argument("--sh-degree", type=int, default=3)
     ap.add_argument("--postshot", default=postshot.find_cli() or postshot.DEFAULT_CLI)
     a = ap.parse_args()
     data = os.path.abspath(a.dataset)
     export = data.rstrip("\\/") + "_exports"
     if not os.path.isdir(export):
         os.makedirs(export)
-    ply = os.path.join(export, "splat_postshot_%d.ply" % a.steps)
-    cmd = postshot.command(a.postshot, data, ply, a.steps, a.max_resolution, a.max_splats, a.photo_comp)
+    tag = {"Splat MCMC": "_mcmc", "Splat ADC": "_adc"}.get(a.profile, "")
+    tag += ("_aa" if a.anti_aliasing else "") + ("_sky" if a.sky else "")
+    ply = os.path.join(export, "splat_postshot_%d%s.ply" % (a.steps, tag))
+    cmd = postshot.command(a.postshot, data, ply, a.steps, a.max_resolution, a.max_splats, a.photo_comp,
+                           a.profile, a.anti_aliasing, a.sky, a.sh_degree)
     print("DBS:", subprocess.list2cmdline(cmd))
     t0 = time.time()
     res = subprocess.run(cmd, cwd=export)
