@@ -6,7 +6,7 @@ Nuke Non-commercial allows 10 Python Node objects per session, so every button w
 node it belongs to (nuke.thisNode()) and reaches everything else by name (Tcl and knob paths).
 The heavy work runs in separate processes, so Nuke stays usable:
   export: a Nuke terminal (`-t`) runs tools/DBS_export_shot.py on the saved script
-  train:  Brush (brush_app.exe) trains on the exported dataset
+  train:  Brush (brush_app.exe) or Postshot (postshot-cli.exe) trains on the exported dataset
   proxy:  Nuke's python.exe runs tools/DBS_decimate_splat.py (a lighter copy for the viewer)
 Their progress is shown under the buttons and in the node's label."""
 
@@ -21,7 +21,7 @@ import time
 
 import nuke
 
-from . import splat_ply
+from . import postshot, splat_ply
 from .colour import SRGB_ROLE
 from .template import node_template
 
@@ -55,7 +55,8 @@ def _fwd(p):
 def create_node():
     brush = DEFAULT_BRUSH if os.path.isfile(DEFAULT_BRUSH) else ""
     colmap = DEFAULT_COLMAP if os.path.isfile(DEFAULT_COLMAP) else ""
-    text = node_template(_fwd(brush), SRGB_ROLE, *_script_range(), colmap=_fwd(colmap))
+    text = node_template(_fwd(brush), SRGB_ROLE, *_script_range(), colmap=_fwd(colmap),
+                         postshot=postshot.find_cli())
     path = os.path.join(_temp_dir(), "DBS_SplatTrain_node.nk")
     with open(path, "w") as f:
         f.write(text)
@@ -305,11 +306,31 @@ def export(node):
 
 # ---- 2. train -----------------------------------------------------------------------------
 
+def _trainer(node):
+    return node["trainer"].value() if "trainer" in node.knobs() else "Brush"
+
+
+def _trained(node, path, steps, sec, then, who):
+    """A training ended with 'path': show it, clear the old proxy, then 'then'."""
+    node["splat_file"].setValue(_fwd(path))
+    if "proxy_file" in node.knobs():
+        node["proxy_file"].setValue("")       # a proxy of the previous splat
+    _show(node)
+    _set_status(node, "trained %d steps with %s in %s" % (steps, who, _minutes(sec)), "trained")
+    if then is not None:
+        try:
+            then(node)
+        except SplatError as e:
+            _set_status(node, "<font color=orange>%s</font>" % e)
+
+
 def _start_train(node, then=None):
     out = _work_dir(node)
     data = os.path.join(out, "dataset")
     if not os.path.isfile(os.path.join(data, "sparse", "0", "images.bin")):
         raise SplatError("Nothing exported yet: press '1. export' first.")
+    if _trainer(node) == "Postshot":
+        return _start_train_postshot(node, out, data, then)
     brush = node["brush"].value().strip() or DEFAULT_BRUSH
     if not os.path.isfile(brush):
         raise SplatError("Brush not found: %s" % brush)
@@ -356,16 +377,47 @@ def _start_train(node, then=None):
         os.rename(final, name)
         for f in glob.glob(os.path.join(exports, "progress_*.ply")):
             os.remove(f)
-        node["splat_file"].setValue(_fwd(name))
-        if "proxy_file" in node.knobs():
-            node["proxy_file"].setValue("")       # a proxy of the previous splat
-        _show(node)
-        _set_status(node, "trained %d steps in %s" % (steps, _minutes(sec)), "trained")
-        if then is not None:
-            try:
-                then(node)
-            except SplatError as e:
-                _set_status(node, "<font color=orange>%s</font>" % e)
+        _trained(node, name, steps, sec, then, "Brush")
+
+    _run_async(node, cmd, log, done, poll)
+
+
+def _start_train_postshot(node, out, data, then=None):
+    """Postshot Studio's command line on the same dataset (see postshot.py for what was checked).
+    Its progress is read from the log, where it rewrites one line."""
+    cli = node["postshot"].value().strip() if "postshot" in node.knobs() else ""
+    cli = cli or postshot.find_cli()
+    if not cli or not os.path.isfile(cli):
+        raise SplatError("Postshot not found: set 'postshot' in the Settings tab (postshot-cli.exe, "
+                         "Postshot Studio).")
+    steps = max(1000, int(node["steps"].value()))
+    max_splats = int(node["max_splats"].value()) if "max_splats" in node.knobs() else 300000
+    photo_comp = bool(node["photo_comp"].value()) if "photo_comp" in node.knobs() else False
+    exports = os.path.join(out, "splats")
+    if not os.path.isdir(exports):
+        os.makedirs(exports)
+    name = os.path.join(exports, "splat_postshot_%d.ply" % steps)
+    if os.path.exists(name):
+        os.remove(name)
+    cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()), max(1000, max_splats),
+                           photo_comp)
+    log = os.path.join(out, "train.log")
+    _set_status(node, "training with Postshot: starting...", "training 0%")
+
+    def poll(sec):
+        pct, left = postshot.progress(log)
+        _set_status(node, "training with Postshot: %d%%, %s%s" % (pct, _minutes(sec),
+                    ", about %s left" % left if left else ""), "training %d%%" % pct)
+
+    def done(code, sec):
+        if code != 0 or not os.path.isfile(name):
+            text = postshot.log_text(log)
+            lic = re.search(r"(?i)licen[cs]e|activation|login", text)
+            why = "Postshot Studio licence needed (its command line)" if lic else "see %s" % _fwd(log)
+            _set_status(node, "<font color=orange>training failed: %s</font>" % why, "training failed")
+            _log("training failed:\n" + text[-1500:])
+            return
+        _trained(node, name, steps, sec, then, "Postshot")
 
     _run_async(node, cmd, log, done, poll)
 
@@ -577,9 +629,20 @@ def knob_changed(node, knob):
         _show(node)
     elif name == "proxy_size":
         node["proxy_custom"].setVisible(knob.value() == "custom")
+    elif name == "trainer":
+        _trainer_knobs(node)
     elif name == "showPanel":
         update_info(node)
         node["proxy_custom"].setVisible(node["proxy_size"].value() == "custom")
+        _trainer_knobs(node)
+
+
+def _trainer_knobs(node):
+    """Postshot's own knobs show only when it is the trainer."""
+    on = _trainer(node) == "Postshot"
+    for k in ("max_splats", "photo_comp"):
+        if k in node.knobs():
+            node[k].setVisible(on)
 
 
 # ---- all, stop ----------------------------------------------------------------------------

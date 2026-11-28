@@ -1,6 +1,6 @@
 # DBS_SplatTrain - by David Borrull
 # MIT License - Copyright (c) 2026 David Borrull. See LICENSE.
-"""DBS_SplatTrain entry point for Nuke: train a Gaussian splat (Brush) from a tracked shot.
+"""DBS_SplatTrain entry point for Nuke: train a Gaussian splat (Brush or Postshot) from a tracked shot.
 
 Install: add this folder to the plugin path, then in ~/.nuke/menu.py:
 

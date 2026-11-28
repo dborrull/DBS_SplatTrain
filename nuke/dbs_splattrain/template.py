@@ -4,7 +4,7 @@
 
 Inside: the plate passes through until a splat is loaded; then the splat (GeoImport) is
 rendered through the 'cam' input (SplatRender: scene on input 2, camera on input 1) and
-brought from sRGB to scene_linear (Brush learns from sRGB PNGs)."""
+brought from sRGB to scene_linear (Brush and Postshot learn from sRGB PNGs)."""
 
 from . import __version__
 
@@ -25,13 +25,20 @@ TIPS = {
                   "cameras, and the splat trains on the frames and the photos. Close-ups that show "
                   "little else may not be placed. Empty = frames only.",
     "colmap": "colmap.exe (COLMAP 4.2.1, in the repo's bin folder). Only needed for photos.",
-    "trainer": "Program that trains the splat. Only Brush for now.",
-    "steps": "Training steps. 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
-             "7000 for a quick test.",
+    "trainer": "Program that trains the splat. Brush (free, in the repo's bin folder) or Postshot "
+               "(needs a Postshot Studio licence: its command line does not run on the free one).",
+    "steps": "Training steps. Brush: 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
+             "7000 for a quick test. Postshot is faster and counts in thousands (30000 -> 30k steps).",
+    "max_splats": "Postshot only: the most splats it may create. Postshot makes many small splats, so a "
+                  "proxy made afterwards leaves holes: cap them here instead (300000 is light in the "
+                  "viewer; 1000000+ for the finest detail).",
+    "photo_comp": "Postshot only: photometric compensation, evens out exposure between frames and set "
+                  "photos.",
     "max_res": "Images bigger than this are scaled down for training.",
     "work_dir": "Folder for the dataset and the trained splats. Empty = next to the script, in "
                 "DBS_SplatTrain/<node name>.",
     "brush": "brush_app.exe (Brush v0.3.0 is in the repo's bin folder).",
+    "postshot": "postshot-cli.exe (Postshot Studio), usually in C:/Program Files/Jawset Postshot/bin.",
     "splat_file": "The splat the node shows (.ply). Training fills it in; you can also pick any .ply.",
     "proxy_size": "How many splats the proxy keeps (the most visible ones). The full splat is never "
                   "overwritten: the proxy goes next to it as splat_<steps>_500k.ply.",
@@ -55,10 +62,10 @@ def _py(call):
     return '"import DBS_SplatTrain; DBS_SplatTrain.%s(nuke.thisNode())"' % call
 
 
-def node_template(brush, srgb, first=0, last=0, colmap=""):
+def node_template(brush, srgb, first=0, last=0, colmap="", postshot=""):
     t = {k + "_t": _tip(k) for k in TIPS}
     t.update(first=int(first), last=int(last), tile=TILE, version=__version__, brush=brush, srgb=srgb,
-             colmap=colmap,
+             colmap=colmap, postshot=postshot,
              py_export=_py("export"), py_train=_py("train"),
              py_all=_py("run_all"), py_stop=_py("stop"), py_3d=_py("create_3d"),
              py_proxy=_py("make_proxy"),
@@ -85,11 +92,14 @@ Group {
  addUserKnob {2 photos_dir l "photos folder"%(photos_dir_t)s}
  addUserKnob {26 photos_info l "" +STARTLINE T "<i>extra photos of the set, trained together with the shot's frames</i>"}
  addUserKnob {26 div_train l training}
- addUserKnob {4 trainer l trainer M {Brush}%(trainer_t)s}
+ addUserKnob {4 trainer l trainer M {Brush Postshot}%(trainer_t)s}
  addUserKnob {3 steps l steps -STARTLINE%(steps_t)s}
  steps 30000
  addUserKnob {3 max_res l "max resolution" -STARTLINE%(max_res_t)s}
  max_res 1920
+ addUserKnob {3 max_splats l "max splats" +STARTLINE +HIDDEN%(max_splats_t)s}
+ max_splats 300000
+ addUserKnob {6 photo_comp l "photo compensation" -STARTLINE +HIDDEN%(photo_comp_t)s}
  addUserKnob {26 div_run l run}
  addUserKnob {22 run_all l "<b>  Export + Train  </b>" +STARTLINE T %(py_all)s}
  addUserKnob {22 stop l stop -STARTLINE T %(py_stop)s}
@@ -120,6 +130,8 @@ Group {
  brush "%(brush)s"
  addUserKnob {2 colmap l colmap%(colmap_t)s}
  colmap "%(colmap)s"
+ addUserKnob {2 postshot l postshot%(postshot_t)s}
+ postshot "%(postshot)s"
  addUserKnob {1 dbs_state +INVISIBLE}
  dbs_state "not trained"
  addUserKnob {6 dbs_loaded +INVISIBLE}

@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.2.0 (unreleased)
+- Postshot as the other trainer (`trainer` menu: Brush / Postshot; needs Postshot Studio, whose
+  command line `postshot-cli.exe` the node runs, `postshot` in Settings). Same dataset: it reads
+  images/, sparse/0 (track cameras, tracker points) and masks/ as they are (black = ignored, as in
+  Brush), and `--no-recenter-points` keeps the track's world. Postshot-only knobs: `max splats`
+  (300000; a proxy of its many small splats leaves holes, so they are capped while training) and
+  `photo compensation`. Progress in the panel from its log. `tools/DBS_train_postshot.py`,
+  `nuke/dbs_splattrain/postshot.py`.
 - `install.bat` / `uninstall.bat` (`tools/DBS_install.py`, run with Nuke 17's own Python): add or
   remove the node's lines in `~/.nuke/menu.py` between marker comments (backup
   `menu.py.bak_DBS_SplatTrain`, never twice, lines added by hand left alone), and download

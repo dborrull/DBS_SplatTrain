@@ -55,6 +55,11 @@ Or by hand:
 
 Use Brush v0.3.0: later versions changed their command line (see Brush notes below).
 
+**Postshot (optional).** With a [Postshot](https://www.jawset.com/) **Studio** licence, the node can
+train with Postshot instead of Brush (`trainer` menu). Its command line, `postshot-cli.exe`, is
+found in `C:/Program Files/Jawset Postshot/bin`, or set it in the **Settings** tab (`postshot`).
+The free Postshot licence does not run the command line.
+
 ## Use
 
 ![The DBS_SplatTrain panel](docs/images/panel.png)
@@ -90,6 +95,18 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
 - In a first indoor test (15 s phone video, 49 photos, 35 placed), video + photos was 1.5 to
   2.5 dB better on the track frames, with less motion-blur smear and sharper detail; the splat
   was about 4 times bigger (650k splats) and took twice as long to train.
+
+### Trainer: Brush or Postshot
+
+**trainer** picks the program that trains the splat, on the same dataset (frames, track cameras,
+tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
+
+- **Brush** (free, open source): the default.
+- **Postshot** (needs Postshot Studio): faster (the park shot, 80 frames, 30000
+  steps: about 5 min, Brush about 20; RTX 4060 Ti). Two more knobs show:
+  - **max splats**: the most splats it may create (300000 by default). Postshot makes many small
+    splats, so a proxy made afterwards leaves holes; cap them here instead.
+  - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
 
 Or step by step: **1. export** (frames every N, cameras, tracker points, then the photos if any), **2. train** (Brush). Files go to `work folder` (Settings tab), by default
 `<script folder>/DBS_SplatTrain/<node name>/`: `dataset/`, `splats/splat_<steps>.ply`,
@@ -138,6 +155,7 @@ The node runs these; they also work by hand:
 "C:/Program Files/Nuke17.1v1/Nuke17.1.exe" --nc -t tools/DBS_export_shot.py shot.nk Read1 Camera1 work/shot ^
     --points=CameraTrackerPointCloud1 --mask=Roto1 --first=1001 --last=1100 --step=2 --sharpest
 python tools/DBS_train_brush.py work/shot --steps 7000
+python tools/DBS_train_postshot.py work/shot --steps 30000 --max-splats 300000
 ```
 
 `--sharpest` is `skip blurry frames`. It runs `tools/DBS_frame_sharpness.py` in a second Nuke
@@ -162,12 +180,7 @@ the rest by name; the export runs in a separate Nuke terminal.
 
 Not in the node yet:
 
-- **Even out the photos' exposure** with the video before training (Postshot calls it
-  photometric compensation; Brush does not do it).
-
-- **Postshot Studio support.** We are working on it for the next versions: pick Postshot in the
-  node's `trainer` menu, next to Brush, and train with it without leaving Nuke (same dataset,
-  same masks, the splat back in the node). It needs a Postshot Studio licence (its command line).
+- **Even out the photos' exposure** with Brush too (with Postshot: `photo compensation`).
 
 ## Brush notes (v0.3.0)
 
@@ -195,8 +208,10 @@ Not in the node yet:
 
 - [Brush](https://github.com/ArthurBrussee/brush) by Arthur Brussee (Apache 2.0) trains the splats.
 - [COLMAP](https://colmap.github.io/) (BSD) places the set photos.
+- [Postshot](https://www.jawset.com/) by Jawset (commercial, Studio licence) as the other trainer,
+  optional.
 
-Neither is included: download them as the Install section says.
+None is included: download them as the Install section says.
 
 ## How it was made
 
