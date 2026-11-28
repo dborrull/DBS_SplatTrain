@@ -106,8 +106,8 @@ tracker points, masks, set photos), and the splat comes back the same way, in th
   steps: about 5 min, Brush about 20; RTX 4060 Ti). A **postshot** section shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
-  - **anti-aliasing**: steadier fine detail when the camera moves closer or further away.
-  - **sky model**: a sky around the scene instead of loose splats.
+  - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).
+    On the park shot it was the best of Postshot's options, for about 10 s more.
   - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
 
 For both trainers:

@@ -12,8 +12,10 @@ Checked with Postshot v1.1.69 on the exported datasets:
 - Postshot makes many small, opaque splats (883k in 3000 steps on the park shot, Brush 327k in
   30000), so a decimated proxy leaves holes: the number of splats is capped while training instead
   (--max-num-splats), which Postshot spreads well.
-Options in the node's Postshot section: profile (Splat3, Splat MCMC, Splat ADC), anti-aliasing,
-sky model, photometric compensation.
+Options in the node's Postshot section: profile (Splat3, Splat MCMC, Splat ADC), anti-aliasing
+(on by default: the sharpest on the park shot), photometric compensation. The sky model
+(--create-sky-model) is left out of the node: on the park shot it added streaks at the top edges
+and blurred the buildings; tools/DBS_train_postshot.py --sky still has it.
 """
 
 import os

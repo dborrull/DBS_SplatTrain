@@ -409,7 +409,6 @@ def _start_train_postshot(node, out, data, then=None):
     photo_comp = bool(node["photo_comp"].value()) if "photo_comp" in knobs else False
     profile = node["ps_profile"].value() if "ps_profile" in knobs else "Splat3"
     aa = bool(node["anti_aliasing"].value()) if "anti_aliasing" in knobs else False
-    sky = bool(node["sky_model"].value()) if "sky_model" in knobs else False
     exports = os.path.join(out, "splats")
     if not os.path.isdir(exports):
         os.makedirs(exports)
@@ -417,7 +416,7 @@ def _start_train_postshot(node, out, data, then=None):
     if os.path.exists(name):
         os.remove(name)
     cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()),
-                           max(1000, max_splats) if max_splats > 0 else 0, photo_comp, profile, aa, sky, sh)
+                           max(1000, max_splats) if max_splats > 0 else 0, photo_comp, profile, aa, False, sh)
     log = os.path.join(out, "train.log")
     _set_status(node, "training with Postshot: starting...", "training 0%")
 
@@ -657,7 +656,7 @@ def knob_changed(node, knob):
 def _trainer_knobs(node):
     """Postshot's own knobs show only when it is the trainer."""
     on = _trainer(node) == "Postshot"
-    for k in ("div_postshot", "ps_profile", "anti_aliasing", "sky_model", "photo_comp"):
+    for k in ("div_postshot", "ps_profile", "anti_aliasing", "photo_comp"):
         if k in node.knobs():
             node[k].setVisible(on)
 

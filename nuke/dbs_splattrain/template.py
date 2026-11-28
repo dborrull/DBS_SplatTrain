@@ -32,9 +32,8 @@ TIPS = {
     "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
                   "way, often fewer streaks where the shot shows little (ground seen at a low angle). "
                   "Splat ADC: the classic method, like Brush; it has no cap, so 'max splats' is ignored.",
-    "anti_aliasing": "Train with anti-aliasing: steadier fine detail (leaves, thin lines) when the camera "
-                     "moves closer or further away.",
-    "sky_model": "Add a sky around the scene, so the sky is not left to loose splats.",
+    "anti_aliasing": "Postshot only: train with anti-aliasing. Sharper, cleaner fine detail (leaves, grass, "
+                     "thin lines); on the park shot it was the best option, for about 10 s more.",
     "max_splats": "The most splats training may create (Brush and Postshot). 300000 is light in the viewer; "
                   "1000000+ for the finest detail. Postshot makes many small splats, so a proxy made "
                   "afterwards leaves holes: cap them here instead. 0 = the trainer's own limit.",
@@ -113,7 +112,7 @@ Group {
  addUserKnob {26 div_postshot l postshot +HIDDEN}
  addUserKnob {4 ps_profile l profile +HIDDEN M {Splat3 "Splat MCMC" "Splat ADC"}%(ps_profile_t)s}
  addUserKnob {6 anti_aliasing l anti-aliasing +STARTLINE +HIDDEN%(anti_aliasing_t)s}
- addUserKnob {6 sky_model l "sky model" -STARTLINE +HIDDEN%(sky_model_t)s}
+ anti_aliasing true
  addUserKnob {6 photo_comp l "photo compensation" -STARTLINE +HIDDEN%(photo_comp_t)s}
  addUserKnob {26 div_run l run}
  addUserKnob {22 run_all l "<b>  Export + Train  </b>" +STARTLINE T %(py_all)s}
