@@ -5,7 +5,7 @@
   trainers, so a light splat comes straight from training (a proxy of Postshot's many small
   splats leaves holes).
 - Postshot as the other trainer (`trainer` menu: Brush / Postshot; needs Postshot Studio, whose
-  command line `postshot-cli.exe` the node runs, `postshot` in Settings). Same dataset: it reads
+  command line `postshot-cli.exe` the node runs, `postshot` in Settings; new nodes pick it when found, Brush otherwise). Same dataset: it reads
   images/, sparse/0 (track cameras, tracker points) and masks/ as they are (black = ignored, as in
   Brush), and `--no-recenter-points` keeps the track's world. Postshot-only section: `profile` (Splat3 / MCMC / ADC),
   `anti-aliasing` (on by default) and `photo compensation`. Progress in the panel from its log. `tools/DBS_train_postshot.py`,

@@ -26,7 +26,8 @@ TIPS = {
                   "little else may not be placed. Empty = frames only.",
     "colmap": "colmap.exe (COLMAP 4.2.1, in the repo's bin folder). Only needed for photos.",
     "trainer": "Program that trains the splat. Brush (free, in the repo's bin folder) or Postshot "
-               "(needs a Postshot Studio licence: its command line does not run on the free one).",
+               "(needs a Postshot Studio licence: its command line does not run on the free one). "
+               "New nodes pick Postshot when postshot-cli.exe is installed, Brush otherwise.",
     "steps": "Training steps. Brush: 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
              "7000 for a quick test. Postshot is faster and counts in thousands (30000 -> 30k steps).",
     "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
@@ -74,6 +75,7 @@ def node_template(brush, srgb, first=0, last=0, colmap="", postshot=""):
     t = {k + "_t": _tip(k) for k in TIPS}
     t.update(first=int(first), last=int(last), tile=TILE, version=__version__, brush=brush, srgb=srgb,
              colmap=colmap, postshot=postshot,
+             trainer_value=" trainer Postshot" + chr(10) if postshot else "",
              py_export=_py("export"), py_train=_py("train"),
              py_all=_py("run_all"), py_stop=_py("stop"), py_3d=_py("create_3d"),
              py_proxy=_py("make_proxy"),
@@ -101,7 +103,7 @@ Group {
  addUserKnob {26 photos_info l "" +STARTLINE T "<i>extra photos of the set, trained together with the shot's frames</i>"}
  addUserKnob {26 div_train l training}
  addUserKnob {4 trainer l trainer M {Brush Postshot}%(trainer_t)s}
- addUserKnob {3 steps l steps -STARTLINE%(steps_t)s}
+%(trainer_value)s addUserKnob {3 steps l steps -STARTLINE%(steps_t)s}
  steps 30000
  addUserKnob {3 max_res l "max resolution" -STARTLINE%(max_res_t)s}
  max_res 1920

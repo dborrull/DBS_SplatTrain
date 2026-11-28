@@ -101,8 +101,8 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
 **trainer** picks the program that trains the splat, on the same dataset (frames, track cameras,
 tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
 
-- **Brush** (free, open source): the default.
-- **Postshot** (needs Postshot Studio): faster (the park shot, 80 frames, 30000
+- **Brush** (free, open source): the default when Postshot is not installed.
+- **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found): faster (the park shot, 80 frames, 30000
   steps: about 5 min, Brush about 20; RTX 4060 Ti). A **postshot** section shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
