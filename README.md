@@ -229,6 +229,9 @@ Designed and tested by David Borrull, a VFX compositor. The code was written wit
 (Anthropic), directed and tested shot by shot in Nuke 17. Version history:
 [CHANGELOG.md](CHANGELOG.md).
 
+Thanks to [Jawset](https://www.jawset.com/) for a Postshot Studio licence to build and test the
+Postshot trainer.
+
 ## Licence
 
 MIT © 2026 David Borrull
