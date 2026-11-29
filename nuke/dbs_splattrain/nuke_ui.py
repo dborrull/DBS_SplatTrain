@@ -36,6 +36,7 @@ NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0      # CREATE_NO_WINDOW
 PROGRESS_EXPORTS = 20      # Brush writes this many .ply during training: they show the progress
 
 _jobs = {}                 # node full name -> running subprocess.Popen
+_stopped = set()           # node full names whose job 'stop' killed: their on_done is skipped
 
 
 class SplatError(Exception):
@@ -179,7 +180,9 @@ def _run_async(node, cmd, log_path, on_done, on_poll=None):
     _log(subprocess.list2cmdline(cmd))
     p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, creationflags=NO_WINDOW,
                          cwd=os.path.dirname(log_path))
-    _jobs[node.fullName()] = p
+    key = node.fullName()
+    _jobs[key] = p
+    _stopped.discard(key)
     t0 = time.time()
 
     def _wait():
@@ -189,6 +192,9 @@ def _run_async(node, cmd, log_path, on_done, on_poll=None):
                 on_poll(time.time() - t0)
         log.close()
         code, sec = p.returncode, time.time() - t0
+        if key in _stopped:                  # stopped by hand: 'stopped' stays, no 'failed'
+            _stopped.discard(key)
+            return
         nuke.executeInMainThread(lambda: on_done(code, sec))
 
     threading.Thread(target=_wait, daemon=True).start()
@@ -468,9 +474,10 @@ def _start_train_postshot(node, out, data, then=None):
     if not os.path.isdir(exports):
         os.makedirs(exports)
     name = os.path.join(exports, "splat_postshot_%d.ply" % steps)
-    if os.path.exists(name):
-        os.remove(name)
-    cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()),
+    part = os.path.join(exports, "splat_postshot_%d_training.ply" % steps)  # the old splat stays
+    if os.path.exists(part):                                                # until this one ends
+        os.remove(part)
+    cmd = postshot.command(cli, data, part, steps, int(node["max_res"].value()),
                            max(1000, max_splats) if max_splats > 0 else 0, photo_comp, profile, aa, False, sh)
     log = os.path.join(out, "train.log")
     _running(node, "Training with Postshot...", "starting (it reads the images first)", 0, "training 0%")
@@ -481,14 +488,21 @@ def _start_train_postshot(node, out, data, then=None):
                  ", about %s left" % left if left else ""), pct, "training %d%%" % pct)
 
     def done(code, sec):
-        if code != 0 or not os.path.isfile(name):
+        if code != 0 or not os.path.isfile(part):
             text = postshot.log_text(log)
             lic = re.search(r"(?i)licen[cs]e|activation|login", text)
             why = "Postshot Studio licence needed (its command line)" if lic else "see %s" % _fwd(log)
             _set_status(node, "<font color=orange>training failed: %s</font>" % why, "training failed")
             _log("training failed:\n" + text[-1500:])
             return
-        _trained(node, name, steps, sec, then, "Postshot")
+        try:
+            os.replace(part, name)
+        except OSError as e:                 # e.g. the old one open elsewhere: keep the new name
+            _log("could not rename %s: %s" % (part, e))
+            name_ok = part
+        else:
+            name_ok = name
+        _trained(node, name_ok, steps, sec, then, "Postshot")
 
     _run_async(node, cmd, log, done, poll)
 
@@ -728,8 +742,9 @@ def stop(node):
     if p is None or p.poll() is not None:
         _set_status(node, "nothing running")
         return
+    _stopped.add(node.fullName())
     p.kill()
-    _set_status(node, "<font color=orange>stopped</font>", "stopped")
+    _set_status(node, '<font size=4 color=orange><b>stopped</b></font>', "stopped")
 
 
 # ---- menu ---------------------------------------------------------------------------------
