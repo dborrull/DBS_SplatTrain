@@ -31,7 +31,8 @@ TIPS = {
     "steps": "Training steps. Brush: 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
              "7000 for a quick test. Postshot is faster and counts in thousands (30000 -> 30k steps).",
     "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
-                  "way, often fewer streaks where the shot shows little (ground seen at a low angle). "
+                  "way: fewer streaks where the shot shows little (masked areas), but on the park shot "
+                  "everything else came out softer, with doubled edges on buildings. "
                   "Splat ADC: the classic method, like Brush; it has no cap, so 'max splats' is ignored.",
     "anti_aliasing": "Postshot only: train with anti-aliasing. Sharper, cleaner fine detail (leaves, grass, "
                      "thin lines); on the park shot it was the best option, for about 10 s more.",
