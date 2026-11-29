@@ -65,7 +65,10 @@ Use Brush v0.3.0: later versions changed their command line (see Brush notes bel
 
 ## Use
 
-![The DBS_SplatTrain panel](docs/images/panel.png)
+<p>
+  <img src="docs/images/panel_training.png" width="49%" alt="The panel while Postshot trains: progress bar and time left">
+  <img src="docs/images/panel.png" width="49%" alt="The panel after training: the splat loaded">
+</p>
 
 1. Connect the plate to `plate`, the tracked camera to `cam`, the CameraTracker's point cloud to
    `points` and, if something moves, a roto of it (alpha) to `mask`. The plate must be
