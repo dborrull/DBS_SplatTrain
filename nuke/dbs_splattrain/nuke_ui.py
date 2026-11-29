@@ -125,6 +125,30 @@ def _set_status(node, text, state=None):
         nuke.executeInMainThread(_do)
 
 
+RUN_COLOUR = "#f0b030"      # a step running: amber, big
+DONE_COLOUR = "#8fd08f"     # finished: green
+
+
+def _bar(pct, width=24):
+    k = int(round(max(0, min(100, pct)) * width / 100.0))
+    return u"\u2588" * k + u"\u2591" * (width - k)
+
+
+def _running(node, title, detail="", pct=None, state=None):
+    """A step running, easy to see: big amber title, a progress bar when the % is known, the
+    detail (time, what it is doing) under it."""
+    html = '<font size=5 color="%s"><b>%s</b></font>' % (RUN_COLOUR, title)
+    if pct is not None:
+        html += '<br><font size=4 color="%s">%s</font>  <b>%d%%</b>' % (RUN_COLOUR, _bar(pct), pct)
+    if detail:
+        html += "<br>" + detail
+    _set_status(node, html, state)
+
+
+def _finished(node, text, state=None):
+    _set_status(node, '<font size=4 color="%s"><b>%s</b></font>' % (DONE_COLOUR, text), state)
+
+
 def _busy(node):
     p = _jobs.get(node.fullName())
     return p is not None and p.poll() is None
@@ -227,7 +251,22 @@ def _start_export(node, then=None):
     if "skip_blurry" in node.knobs() and node["skip_blurry"].value():
         cmd.append("--sharpest")
     log = os.path.join(out, "export.log")
-    _set_status(node, "exporting frames and cameras...", "exporting")
+    step = max(1, int(node["step"].value()))
+    expected = len(range(first, last + 1, step)) if first and last >= first else 0
+    _running(node, "Exporting frames and cameras...", "starting Nuke in the background", 0 if expected else None,
+             "exporting")
+
+    def poll(sec):
+        n = len(glob.glob(os.path.join(data, "images", "*.png")))
+        m = len(glob.glob(os.path.join(data, "masks", "*")))
+        if m:
+            what = "masks: %d%s" % (m, " / %d" % expected if expected else "")
+            pct = 100 * m // expected if expected else None
+        else:
+            what = "frames: %d%s" % (n, " / %d" % expected if expected else "")
+            pct = (100 * n // expected if expected else None) if n else (0 if expected else None)
+        _running(node, "Exporting frames and cameras...", "%s, %s" % (what, _minutes(sec)),
+                 min(100, pct) if pct is not None else None, "exporting")
 
     def done(code, sec):
         n = len(glob.glob(os.path.join(data, "images", "*.png")))
@@ -237,7 +276,7 @@ def _start_export(node, then=None):
             _log("export failed:\n" + _tail(log))
             return
         swapped = _swapped(log)
-        _set_status(node, "exported %d frames in %s%s" % (n, _minutes(sec), swapped), "exported %d frames" % n)
+        _finished(node, "exported %d frames in %s%s" % (n, _minutes(sec), swapped), "exported %d frames" % n)
         try:
             if _photos_dir(node):
                 _start_photos(node, then)            # the photos, then 'then'
@@ -246,7 +285,7 @@ def _start_export(node, then=None):
         except SplatError as e:
             _set_status(node, "<font color=orange>%s</font>" % e)
 
-    _run_async(node, cmd, log, done)
+    _run_async(node, cmd, log, done, poll)
 
 
 # ---- set photos (COLMAP) ------------------------------------------------------------------
@@ -272,12 +311,13 @@ def _start_photos(node, then=None):
     data = os.path.join(out, "dataset")
     cmd = _python() + [PHOTO_ADDER, data, photos, "--colmap=%s" % colmap]
     log = os.path.join(out, "photos.log")
-    _set_status(node, "placing the photos with COLMAP (a few minutes)...", "placing photos")
+    _running(node, "Placing the photos with COLMAP...", "a few minutes", None, "placing photos")
 
     def poll(sec):
         last = [l for l in _tail(log, 40).splitlines() if l.startswith("DBS:")]
         step = last[-1][5:] if last else "starting"
-        _set_status(node, "placing the photos with COLMAP: %s, %s" % (step, _minutes(sec)), "placing photos")
+        _running(node, "Placing the photos with COLMAP...", "%s, %s" % (step, _minutes(sec)), None,
+                 "placing photos")
 
     def done(code, sec):
         text = _tail(log, 400)
@@ -288,7 +328,7 @@ def _start_photos(node, then=None):
                         % (why[-1] if why else "error", _fwd(log)), "photos failed")
             _log("photos failed:\n" + _tail(log))
             return
-        _set_status(node, "photos placed: %s of %s in %s" % (placed.group(1), placed.group(2), _minutes(sec)),
+        _finished(node, "photos placed: %s of %s in %s" % (placed.group(1), placed.group(2), _minutes(sec)),
                     "%s photos" % placed.group(1))
         if then is not None:
             try:
@@ -316,7 +356,7 @@ def _trained(node, path, steps, sec, then, who):
     if "proxy_file" in node.knobs():
         node["proxy_file"].setValue("")       # a proxy of the previous splat
     _show(node)
-    _set_status(node, "trained %d steps with %s in %s" % (steps, who, _minutes(sec)), "trained")
+    _finished(node, "trained %d steps with %s in %s" % (steps, who, _minutes(sec)), "trained")
     if then is not None:
         try:
             then(node)
@@ -349,7 +389,7 @@ def _start_train(node, then=None):
         cmd += ["--max-splats", str(max_splats)]
     cmd += ["--sh-degree", str(sh)]
     log = os.path.join(out, "train.log")
-    _set_status(node, "training: starting...", "training 0%")
+    _running(node, "Training with Brush...", "starting", 0, "training 0%")
 
     def poll(sec):
         done_iters = [int(m.group(1)) for m in
@@ -366,8 +406,8 @@ def _start_train(node, then=None):
             left = ", about %s left" % _minutes(sec * (steps - it) / float(it))
         else:
             left = ", first estimate at %d%%" % (100 // PROGRESS_EXPORTS)
-        _set_status(node, "training: %d%% (%d / %d steps), %s%s" % (pct, it, steps, _minutes(sec), left),
-                    "training %d%%" % pct)
+        _running(node, "Training with Brush...", "%d / %d steps, %s%s" % (it, steps, _minutes(sec), left),
+                 pct, "training %d%%" % pct)
 
     def done(code, sec):
         final = os.path.join(exports, "progress_%d.ply" % steps)
@@ -418,12 +458,12 @@ def _start_train_postshot(node, out, data, then=None):
     cmd = postshot.command(cli, data, name, steps, int(node["max_res"].value()),
                            max(1000, max_splats) if max_splats > 0 else 0, photo_comp, profile, aa, False, sh)
     log = os.path.join(out, "train.log")
-    _set_status(node, "training with Postshot: starting...", "training 0%")
+    _running(node, "Training with Postshot...", "starting (it reads the images first)", 0, "training 0%")
 
     def poll(sec):
         pct, left = postshot.progress(log)
-        _set_status(node, "training with Postshot: %d%%, %s%s" % (pct, _minutes(sec),
-                    ", about %s left" % left if left else ""), "training %d%%" % pct)
+        _running(node, "Training with Postshot...", "%s%s" % (_minutes(sec),
+                 ", about %s left" % left if left else ""), pct, "training %d%%" % pct)
 
     def done(code, sec):
         if code != 0 or not os.path.isfile(name):
@@ -578,7 +618,7 @@ def make_proxy(node):
     out = splat_ply.decimated_name(src, keep)
     cmd = _python() + [DECIMATOR, src, "--keep=%d" % keep, "--out=%s" % out]
     log = os.path.join(os.path.dirname(src), "proxy.log")
-    _set_status(node, "making a {:,}-splat proxy...".format(keep), "making proxy")
+    _running(node, "Making a {:,}-splat proxy...".format(keep), "a few seconds", None, "making proxy")
 
     def done(code, sec):
         if code != 0 or not os.path.isfile(out):
@@ -588,7 +628,7 @@ def make_proxy(node):
         node["proxy_file"].setValue(_fwd(out))
         node["use_proxy"].setValue(True)
         _show(node)
-        _set_status(node, "proxy written in %s: %s" % (_minutes(sec), os.path.basename(out)), "proxy ready")
+        _finished(node, "proxy written in %s: %s" % (_minutes(sec), os.path.basename(out)), "proxy ready")
 
     _run_async(node, cmd, log, done)
 
