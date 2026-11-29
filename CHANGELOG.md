@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-11-29)
 - The programs are checked before a step starts: Export + Train stops at once when the trainer
   (Brush or Postshot) or, with photos, COLMAP is missing, and says how to get it (install.bat, the
   Settings tab). A new node says so in its panel when it finds no trainer. A disabled node on an
