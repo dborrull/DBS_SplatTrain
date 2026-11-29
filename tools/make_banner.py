@@ -25,7 +25,7 @@ GLOW = (38, 64, 104)                        # the icon's blue splat, dimmed
 FONTS = "C:/Windows/Fonts"
 TITLE = "DBS_SplatTrain"
 SUB = "Gaussian splats from your camera track, in Nuke"
-FEATURES = "trained with Brush  \u00b7  aligned to the track camera  \u00b7  Nuke 17 splat nodes"
+FEATURES = "trained with Postshot or Brush \u00b7 aligned to the track camera \u00b7 Nuke 17 splat nodes"
 TITLE_MAX_W = 640
 TITLE_PREFIX = (255, 160, 80)               # the DBS_ prefix, in the icon's orange splat
 FADE_W = 220                                # px over which the picture fades in from its left edge
@@ -99,7 +99,7 @@ def main():
     d.text((402, 248), prefix, font=f, fill=TITLE_PREFIX, anchor="ls")
     d.text((402 + f.getlength(prefix), 248), name, font=f, fill=(255, 255, 255), anchor="ls")
     d.text((406, 272), SUB, font=font("segoeuil.ttf", 34), fill=(216, 222, 232))
-    d.text((406, 326), FEATURES, font=font("segoeuil.ttf", 22), fill=(152, 162, 178))
+    d.text((406, 326), FEATURES, font=font("segoeuil.ttf", 21), fill=(152, 162, 178))
 
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     im.convert("RGB").save(a.out, quality=92, optimize=True)
