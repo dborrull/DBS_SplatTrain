@@ -10,15 +10,16 @@ Nuke, and bring it back aligned with the track camera.
 ```
 Nuke     render every Nth frame (+ masks of what moves), CameraTracker camera per frame,
          tracker point cloud -> COLMAP binary (sparse/0) or transforms.json
-  -> Brush (separate process, command line) trains the splat -> .ply
+  -> Postshot or Brush (separate process, command line) trains the splat -> .ply
   -> Nuke 17 splat node, in the track's world
 ```
 
 ## Install
 
 Requirements: **Nuke 17** (its splat nodes, GeoImport and SplatRender; Non-commercial works),
-**Windows**, and a GPU that runs Brush (tested on an NVIDIA RTX 4060 Ti, 8 GB). Nothing to
-install in Python: the node uses Nuke's own. Only tested on Windows so far.
+**Windows**, a trainer (Postshot Studio or Brush, below) and a GPU that runs it (tested on an
+NVIDIA RTX 4060 Ti, 8 GB). Nothing to install in Python: the node uses Nuke's own. Only tested
+on Windows so far.
 
 **Quick install:** get DBS_SplatTrain (step 1 below), then double-click **`install.bat`** in its
 folder. It adds the node to Nuke's `menu.py` (keeping a copy of the old one as
@@ -27,6 +28,13 @@ folder. It adds the node to Nuke's `menu.py` (keeping a copy of the old one as
 own Python, found in `C:/Program Files/Nuke17*`. Restart Nuke and you are done.
 **`uninstall.bat`** takes the lines out of `menu.py` again (lines you added by hand are left
 alone; it tells you which they are). Brush and COLMAP stay in `bin/` until you delete the folder.
+
+**Trainer.** With a [Postshot](https://www.jawset.com/) **Studio** licence, Postshot is the
+better choice: about 4 times faster than Brush on the park shot, with sharper detail. Install
+Postshot as usual: the node finds its command line, `postshot-cli.exe`, in
+`C:/Program Files/Jawset Postshot/bin` (or set it in the **Settings** tab, `postshot`), and new
+nodes pick it. The free Postshot licence does not run the command line. Without it, Brush (free,
+open source) trains the splats, and `install.bat` gets it for you.
 
 Or by hand:
 
@@ -54,11 +62,6 @@ Or by hand:
    **3D**).
 
 Use Brush v0.3.0: later versions changed their command line (see Brush notes below).
-
-**Postshot (optional).** With a [Postshot](https://www.jawset.com/) **Studio** licence, the node can
-train with Postshot instead of Brush (`trainer` menu). Its command line, `postshot-cli.exe`, is
-found in `C:/Program Files/Jawset Postshot/bin`, or set it in the **Settings** tab (`postshot`).
-The free Postshot licence does not run the command line.
 
 ## Use
 
@@ -96,19 +99,20 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
   2.5 dB better on the track frames, with less motion-blur smear and sharper detail; the splat
   was about 4 times bigger (650k splats) and took twice as long to train.
 
-### Trainer: Brush or Postshot
+### Trainer: Postshot or Brush
 
 **trainer** picks the program that trains the splat, on the same dataset (frames, track cameras,
 tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
 
-- **Brush** (free, open source): the default when Postshot is not installed.
-- **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found): faster (the park shot, 80 frames, 30000
-  steps: about 5 min, Brush about 20; RTX 4060 Ti). A closed **postshot options** group shows, only for it:
+- **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found):
+  faster and sharper (the park shot, 80 frames, 30000 steps: about 5 min, Brush about 20;
+  RTX 4060 Ti). A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
   - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).
     On the park shot it was the best of Postshot's options, for about 10 s more.
   - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
+- **Brush** (free, open source): the default when Postshot is not installed.
 
 For both trainers:
 
@@ -118,7 +122,7 @@ For both trainers:
 - **SH degree**: how much a splat's colour changes with the viewing angle (shine, reflections).
   3 is full; 0 is one colour per splat, about 4 times lighter, fine for background splats.
 
-Or step by step: **1. export** (frames every N, cameras, tracker points, then the photos if any), **2. train** (Brush). Files go to `work folder` (Settings tab), by default
+Or step by step: **1. export** (frames every N, cameras, tracker points, then the photos if any), **2. train**. Files go to `work folder` (Settings tab), by default
 `<script folder>/DBS_SplatTrain/<node name>/`: `dataset/`, `splats/splat_<steps>.ply`,
 `export.log`, `train.log` (with photos also `colmap/` and `photos.log`).
 
@@ -216,10 +220,11 @@ Not in the node yet:
 
 ## Uses
 
-- [Brush](https://github.com/ArthurBrussee/brush) by Arthur Brussee (Apache 2.0) trains the splats.
+- [Postshot](https://www.jawset.com/) by Jawset (commercial, Studio licence) trains the splats,
+  when installed.
+- [Brush](https://github.com/ArthurBrussee/brush) by Arthur Brussee (Apache 2.0) trains the splats,
+  free.
 - [COLMAP](https://colmap.github.io/) (BSD) places the set photos.
-- [Postshot](https://www.jawset.com/) by Jawset (commercial, Studio licence) as the other trainer,
-  optional.
 
 None is included: download them as the Install section says.
 
