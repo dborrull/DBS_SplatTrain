@@ -78,6 +78,13 @@ def _temp_dir():
 
 # ---- reading the graph by name (no Node objects) ------------------------------------------
 
+def _disabled(name):
+    try:
+        return nuke.tcl("value %s.disable" % name) in ("1", "true")
+    except Exception:
+        return False
+
+
 def _input_name(node_name, i):
     """Full name of input i of a node, through Dots, or None."""
     try:
@@ -225,6 +232,9 @@ def _start_export(node, then=None):
     points, mask = _input_name(name, 2), _input_name(name, 3)
     if not plate or not cam:
         raise SplatError("Connect the plate to 'plate' and the tracked camera to 'cam'.")
+    for what, n in (("plate", plate), ("cam", cam), ("points", points), ("mask", mask)):
+        if n and _disabled(n):
+            raise SplatError("The node on '%s' (%s) is disabled: enable it, or disconnect it." % (what, n))
     try:
         script = nuke.scriptName()
     except Exception:
@@ -253,6 +263,7 @@ def _start_export(node, then=None):
     log = os.path.join(out, "export.log")
     step = max(1, int(node["step"].value()))
     expected = len(range(first, last + 1, step)) if first and last >= first else 0
+    skip = "skip_blurry" in node.knobs() and node["skip_blurry"].value()
     _running(node, "Exporting frames and cameras...", "starting Nuke in the background", 0 if expected else None,
              "exporting")
 
@@ -264,6 +275,8 @@ def _start_export(node, then=None):
             pct = 100 * m // expected if expected else None
         else:
             what = "frames: %d%s" % (n, " / %d" % expected if expected else "")
+            if not n and skip:
+                what = "measuring sharpness to skip blurry frames"
             pct = (100 * n // expected if expected else None) if n else (0 if expected else None)
         _running(node, "Exporting frames and cameras...", "%s, %s" % (what, _minutes(sec)),
                  min(100, pct) if pct is not None else None, "exporting")
@@ -272,7 +285,9 @@ def _start_export(node, then=None):
         n = len(glob.glob(os.path.join(data, "images", "*.png")))
         ok = code == 0 and n > 0 and os.path.isfile(os.path.join(data, "sparse", "0", "images.bin"))
         if not ok:
-            _set_status(node, "<font color=orange>export failed: see %s</font>" % _fwd(log), "export failed")
+            why = [l[5:] for l in _tail(log, 40).splitlines() if l.startswith("DBS: ") and "?" in l]
+            _set_status(node, "<font color=orange>export failed: %s</font>"
+                        % (why[-1] if why else "see " + _fwd(log)), "export failed")
             _log("export failed:\n" + _tail(log))
             return
         swapped = _swapped(log)

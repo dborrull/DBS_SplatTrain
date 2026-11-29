@@ -75,7 +75,11 @@ def camera_at(cam, frame, name, w, h):
 
 def tracker_points(src):
     pts = []
-    for obj in src["geo_select"].getGeometry():
+    geo = src["geo_select"].getGeometry() if "geo_select" in src.knobs() else None
+    if geo is None:
+        sys.exit("DBS: the 'points' node %s gives no points: is it disabled, or not a point cloud?"
+                 % src.name())
+    for obj in geo:
         m = obj.transform()
         for p in obj.points():
             q = m.transform(p)
