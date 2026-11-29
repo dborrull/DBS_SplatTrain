@@ -1,13 +1,16 @@
 # Changelog
 
 ## 0.2.0 (unreleased)
+- Panel: what is used less in closed groups (`postshot options`, `advanced`: max resolution, SH
+  degree, skip blurry; `add photos`, `proxy`), more space between sections, and a status easy to
+  see: amber title and progress bar while a step runs, green when done, `stopped` in orange.
 - `max splats` (300000 by default; 0 = the trainer's own limit) and `SH degree` (0-3) for both
   trainers, so a light splat comes straight from training (a proxy of Postshot's many small
   splats leaves holes).
 - Postshot as the other trainer (`trainer` menu: Brush / Postshot; needs Postshot Studio, whose
   command line `postshot-cli.exe` the node runs, `postshot` in Settings; new nodes pick it when found, Brush otherwise). Same dataset: it reads
   images/, sparse/0 (track cameras, tracker points) and masks/ as they are (black = ignored, as in
-  Brush), and `--no-recenter-points` keeps the track's world. Postshot-only section: `profile` (Splat3 / MCMC / ADC),
+  Brush), and `--no-recenter-points` keeps the track's world. Postshot-only group (`postshot options`): `profile` (Splat3 / MCMC / ADC),
   `anti-aliasing` (on by default) and `photo compensation`. Progress in the panel from its log. `tools/DBS_train_postshot.py`,
   `nuke/dbs_splattrain/postshot.py`.
 - `install.bat` / `uninstall.bat` (`tools/DBS_install.py`, run with Nuke 17's own Python): add or

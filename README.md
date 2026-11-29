@@ -74,7 +74,7 @@ The free Postshot licence does not run the command line.
    space (`show splat` off: the plate passes through). There is no load button: the node shows
    whatever `.ply` is in `splat`, so picking one by hand shows it too.
 
-**skip blurry frames** (on by default): in each group of N frames, the export takes the sharpest
+**skip blurry frames** (in the **advanced** group, on by default): in each group of N frames, the export takes the sharpest
 one instead of the first, so frames with motion blur from fast camera moves stay out of the
 training. The sharpness is measured on edges, so it only compares frames next to each other
 (a checked tablecloth is "sharper" than a white wall). It adds about 30 s for 400 frames.
@@ -103,7 +103,7 @@ tracker points, masks, set photos), and the splat comes back the same way, in th
 
 - **Brush** (free, open source): the default when Postshot is not installed.
 - **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found): faster (the park shot, 80 frames, 30000
-  steps: about 5 min, Brush about 20; RTX 4060 Ti). A **postshot** section shows, only for it:
+  steps: about 5 min, Brush about 20; RTX 4060 Ti). A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
   - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).

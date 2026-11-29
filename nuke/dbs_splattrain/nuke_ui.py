@@ -145,9 +145,9 @@ def _bar(pct, width=24):
 def _running(node, title, detail="", pct=None, state=None):
     """A step running, easy to see: big amber title, a progress bar when the % is known, the
     detail (time, what it is doing) under it."""
-    html = '<font size=5 color="%s"><b>%s</b></font>' % (RUN_COLOUR, title)
+    html = '<font size=4 color="%s"><b>%s</b></font>' % (RUN_COLOUR, title)
     if pct is not None:
-        html += '<br><font size=4 color="%s">%s</font>  <b>%d%%</b>' % (RUN_COLOUR, _bar(pct), pct)
+        html += '<br><font color="%s">%s</font>  <b>%d%%</b>' % (RUN_COLOUR, _bar(pct), pct)
     if detail:
         html += "<br>" + detail
     _set_status(node, html, state)
@@ -725,7 +725,7 @@ def knob_changed(node, knob):
 def _trainer_knobs(node):
     """Postshot's own knobs show only when it is the trainer."""
     on = _trainer(node) == "Postshot"
-    for k in ("div_postshot", "ps_profile", "anti_aliasing", "photo_comp"):
+    for k in ("grp_postshot", "grp_postshot_end", "div_postshot", "ps_profile", "anti_aliasing", "photo_comp"):
         if k in node.knobs():
             node[k].setVisible(on)
 

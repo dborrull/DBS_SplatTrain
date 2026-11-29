@@ -89,7 +89,8 @@ Group {
  label "\\[value dbs_state]\\n\\[value dbs_mode]"
  knobChanged %(py_changed)s
  addUserKnob {20 dbs l DBS_SplatTrain}
- addUserKnob {26 info l "" +STARTLINE T "<i>plate -> 'plate', tracked camera -> 'cam',<br>tracker point cloud -> 'points', roto of what moves (optional) -> 'mask'</i>"}
+ addUserKnob {26 info l "" +STARTLINE T "<i>inputs: plate, cam (tracked camera), points (tracker point cloud),<br>mask (optional: roto of what moves)</i>"}
+ addUserKnob {26 sp_frames l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_frames l frames}
  addUserKnob {3 first l first%(first_t)s}
  first %(first)d
@@ -97,39 +98,46 @@ Group {
  last %(last)d
  addUserKnob {3 step l "every N frames" -STARTLINE%(step_t)s}
  step 3
- addUserKnob {6 skip_blurry l "skip blurry frames" +STARTLINE%(skip_blurry_t)s}
- skip_blurry true
- addUserKnob {26 div_photos l "add photos (optional)"}
- addUserKnob {2 photos_dir l "photos folder"%(photos_dir_t)s}
- addUserKnob {26 photos_info l "" +STARTLINE T "<i>extra photos of the set, trained together with the shot's frames</i>"}
+ addUserKnob {26 sp_train l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_train l training}
  addUserKnob {4 trainer l trainer M {Brush Postshot}%(trainer_t)s}
 %(trainer_value)s addUserKnob {3 steps l steps -STARTLINE%(steps_t)s}
  steps 30000
- addUserKnob {3 max_res l "max resolution" -STARTLINE%(max_res_t)s}
- max_res 1920
- addUserKnob {3 max_splats l "max splats" +STARTLINE%(max_splats_t)s}
+ addUserKnob {3 max_splats l "max splats" -STARTLINE%(max_splats_t)s}
  max_splats 300000
- addUserKnob {4 sh_degree l "SH degree" -STARTLINE M {0 1 2 3}%(sh_degree_t)s}
- sh_degree 3
- addUserKnob {26 div_postshot l postshot +HIDDEN}
+ addUserKnob {20 grp_postshot l "postshot options" +HIDDEN n 2}
  addUserKnob {4 ps_profile l profile +HIDDEN M {Splat3 "Splat MCMC" "Splat ADC"}%(ps_profile_t)s}
  addUserKnob {6 anti_aliasing l anti-aliasing +STARTLINE +HIDDEN%(anti_aliasing_t)s}
  anti_aliasing true
  addUserKnob {6 photo_comp l "photo compensation" -STARTLINE +HIDDEN%(photo_comp_t)s}
+ addUserKnob {20 grp_postshot_end +HIDDEN n -1}
+ addUserKnob {20 grp_advanced l advanced n 2}
+ addUserKnob {3 max_res l "max resolution"%(max_res_t)s}
+ max_res 1920
+ addUserKnob {4 sh_degree l "SH degree" -STARTLINE M {0 1 2 3}%(sh_degree_t)s}
+ sh_degree 3
+ addUserKnob {6 skip_blurry l "skip blurry frames" +STARTLINE%(skip_blurry_t)s}
+ skip_blurry true
+ addUserKnob {20 grp_advanced_end n -1}
+ addUserKnob {20 grp_photos l "add photos (optional)" n 2}
+ addUserKnob {2 photos_dir l "photos folder"%(photos_dir_t)s}
+ addUserKnob {26 photos_info l "" +STARTLINE T "<i>extra photos of the set, trained together with the shot's frames</i>"}
+ addUserKnob {20 grp_photos_end n -1}
+ addUserKnob {26 sp_run l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_run l run}
  addUserKnob {22 run_all l "<b>  Export + Train  </b>" +STARTLINE T %(py_all)s}
  addUserKnob {22 stop l stop -STARTLINE T %(py_stop)s}
  addUserKnob {22 do_export l "1. export" +STARTLINE T %(py_export)s}
  addUserKnob {22 do_train l "2. train" -STARTLINE T %(py_train)s}
  addUserKnob {26 status l "" +STARTLINE T " "}
+ addUserKnob {26 sp_out l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_out l output}
  addUserKnob {2 splat_file l splat%(splat_file_t)s}
  addUserKnob {26 splat_info l "" +STARTLINE T " "}
  addUserKnob {6 show_splat l "show splat" +STARTLINE%(show_splat_t)s}
  addUserKnob {22 do_3d l "create 3D setup" -STARTLINE T %(py_3d)s%(do_3d_t)s}
  show_splat true
- addUserKnob {26 div_proxy l proxy}
+ addUserKnob {20 grp_proxy l proxy n 2}
  addUserKnob {4 proxy_size l "proxy size" M {500k 100k custom}%(proxy_size_t)s}
  addUserKnob {3 proxy_custom l "" -STARTLINE +HIDDEN%(proxy_custom_t)s}
  proxy_custom 250000
@@ -137,6 +145,8 @@ Group {
  addUserKnob {2 proxy_file l proxy%(proxy_file_t)s}
  addUserKnob {26 proxy_info l "" +STARTLINE T " "}
  addUserKnob {6 use_proxy l "use proxy" +STARTLINE%(use_proxy_t)s}
+ addUserKnob {20 grp_proxy_end n -1}
+ addUserKnob {26 sp_ver l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 ver l "" +STARTLINE T "<small>DBS_SplatTrain v%(version)s  -  by David Borrull</small>"}
  addUserKnob {20 dbs_settings l Settings}
  addUserKnob {26 settings_info l "" +STARTLINE T "<i>Where the files go and where the programs are.<br>Set once; the defaults usually work.</i>"}
