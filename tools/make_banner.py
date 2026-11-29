@@ -1,6 +1,6 @@
 # DBS_SplatTrain - by David Borrull
 # MIT License - Copyright (c) 2026 David Borrull. See LICENSE.
-"""Draws the README banner: docs/images/banner.jpg (1600 x 440), in the style of the other DBS
+"""Draws the README banner: docs/images/banner_v2.jpg (1600 x 440), in the style of the other DBS
 tools' banners (DBS_SceneProjection, ComfyBridge).
 
 python tools/make_banner.py [--image docs/images/banner_source.jpg]   (Pillow; Segoe UI, Windows)
@@ -77,7 +77,7 @@ def fade(layer):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", default=os.path.join(ROOT, "docs", "images", "banner_source.jpg"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "docs", "images", "banner.jpg"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "docs", "images", "banner_v2.jpg"))
     a = ap.parse_args()
 
     im = background().convert("RGBA")
