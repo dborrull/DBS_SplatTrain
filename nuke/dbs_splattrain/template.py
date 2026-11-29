@@ -72,10 +72,10 @@ def _py(call):
     return '"import DBS_SplatTrain; DBS_SplatTrain.%s(nuke.thisNode())"' % call
 
 
-def node_template(brush, srgb, first=0, last=0, colmap="", postshot=""):
+def node_template(brush, srgb, first=0, last=0, colmap="", postshot="", status=""):
     t = {k + "_t": _tip(k) for k in TIPS}
     t.update(first=int(first), last=int(last), tile=TILE, version=__version__, brush=brush, srgb=srgb,
-             colmap=colmap, postshot=postshot,
+             colmap=colmap, postshot=postshot, status=status.replace('"', "'") or " ",
              trainer_value=" trainer Postshot" + chr(10) if postshot else "",
              py_export=_py("export"), py_train=_py("train"),
              py_all=_py("run_all"), py_stop=_py("stop"), py_3d=_py("create_3d"),
@@ -129,7 +129,7 @@ Group {
  addUserKnob {22 stop l stop -STARTLINE T %(py_stop)s}
  addUserKnob {22 do_export l "1. export" +STARTLINE T %(py_export)s}
  addUserKnob {22 do_train l "2. train" -STARTLINE T %(py_train)s}
- addUserKnob {26 status l "" +STARTLINE T " "}
+ addUserKnob {26 status l "" +STARTLINE T "%(status)s"}
  addUserKnob {26 sp_out l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_out l output}
  addUserKnob {2 splat_file l splat%(splat_file_t)s}

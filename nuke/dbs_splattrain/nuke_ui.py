@@ -53,11 +53,17 @@ def _fwd(p):
 
 # ---- node creation ------------------------------------------------------------------------
 
+NO_TRAINER = ("No trainer found: run install.bat in the DBS_SplatTrain folder (it gets Brush), "
+              "or install Postshot Studio. Their paths are in the Settings tab.")
+
+
 def create_node():
     brush = DEFAULT_BRUSH if os.path.isfile(DEFAULT_BRUSH) else ""
     colmap = DEFAULT_COLMAP if os.path.isfile(DEFAULT_COLMAP) else ""
+    ps = postshot.find_cli()
+    status = "" if (brush or ps) else "<font color=orange>%s</font>" % _lines(NO_TRAINER)
     text = node_template(_fwd(brush), SRGB_ROLE, *_script_range(), colmap=_fwd(colmap),
-                         postshot=postshot.find_cli())
+                         postshot=ps, status=status)
     path = os.path.join(_temp_dir(), "DBS_SplatTrain_node.nk")
     with open(path, "w") as f:
         f.write(text)
@@ -78,6 +84,39 @@ def _temp_dir():
 
 
 # ---- reading the graph by name (no Node objects) ------------------------------------------
+
+# ---- the programs: checked before a step starts, with what to do -------------------------
+
+def _brush_path(node):
+    return node["brush"].value().strip() or DEFAULT_BRUSH
+
+
+def _postshot_path(node):
+    cli = node["postshot"].value().strip() if "postshot" in node.knobs() else ""
+    return cli or postshot.find_cli()
+
+
+def _colmap_path(node):
+    return node["colmap"].value().strip() or DEFAULT_COLMAP
+
+
+def _check_trainer(node):
+    if _trainer(node) == "Postshot":
+        cli = _postshot_path(node)
+        if not cli or not os.path.isfile(cli):
+            raise SplatError("Postshot not found. Install Postshot (its command line needs a Studio "
+                             "licence) and set 'postshot' in the Settings tab, or pick Brush as the trainer.")
+    elif not os.path.isfile(_brush_path(node)):
+        raise SplatError("Brush not found (%s). Run install.bat in the DBS_SplatTrain folder, or set "
+                         "'brush' in the Settings tab." % _fwd(_brush_path(node)))
+
+
+def _check_colmap(node):
+    if _photos_dir(node) and not os.path.isfile(_colmap_path(node)):
+        raise SplatError("COLMAP not found (%s): it places the set photos. Run install.bat and say yes "
+                         "to COLMAP, or set 'colmap' in the Settings tab, or clear 'photos folder'."
+                         % _fwd(_colmap_path(node)))
+
 
 def _disabled(name):
     try:
@@ -207,10 +246,15 @@ def _guard(fn):
                 raise SplatError("Busy: wait for the current step to finish, or press stop.")
             return fn(node, *a, **k)
         except SplatError as e:
-            _set_status(node, "<font color=orange>%s</font>" % e)
+            _set_status(node, "<font color=orange>%s</font>" % _lines(str(e)))
             nuke.message("DBS_SplatTrain:\n" + str(e))
     wrapper.__name__ = fn.__name__
     return wrapper
+
+
+def _lines(text):
+    """A long message on several lines in the panel (a Text knob does not wrap)."""
+    return re.sub(r"([.:]) (?=[A-Z])", r"\1<br>", text)
 
 
 def _minutes(sec):
@@ -325,9 +369,8 @@ def _start_photos(node, then=None):
     photos = _photos_dir(node)
     if not os.path.isdir(photos):
         raise SplatError("Photos folder not found: %s" % photos)
-    colmap = node["colmap"].value().strip() or DEFAULT_COLMAP
-    if not os.path.isfile(colmap):
-        raise SplatError("COLMAP not found: %s (set 'colmap', or clear 'photos')" % colmap)
+    _check_colmap(node)
+    colmap = _colmap_path(node)
     out = _work_dir(node)
     data = os.path.join(out, "dataset")
     cmd = _python() + [PHOTO_ADDER, data, photos, "--colmap=%s" % colmap]
@@ -362,6 +405,7 @@ def _start_photos(node, then=None):
 
 @_guard
 def export(node):
+    _check_colmap(node)                       # the photos follow the export
     _start_export(node)
 
 
@@ -392,9 +436,8 @@ def _start_train(node, then=None):
         raise SplatError("Nothing exported yet: press '1. export' first.")
     if _trainer(node) == "Postshot":
         return _start_train_postshot(node, out, data, then)
-    brush = node["brush"].value().strip() or DEFAULT_BRUSH
-    if not os.path.isfile(brush):
-        raise SplatError("Brush not found: %s" % brush)
+    _check_trainer(node)
+    brush = _brush_path(node)
     steps = max(100, int(node["steps"].value()))
     exports = os.path.join(out, "splats")
     if not os.path.isdir(exports):
@@ -459,11 +502,8 @@ def _splat_knobs(node):
 def _start_train_postshot(node, out, data, then=None):
     """Postshot Studio's command line on the same dataset (see postshot.py for what was checked).
     Its progress is read from the log, where it rewrites one line."""
-    cli = node["postshot"].value().strip() if "postshot" in node.knobs() else ""
-    cli = cli or postshot.find_cli()
-    if not cli or not os.path.isfile(cli):
-        raise SplatError("Postshot not found: set 'postshot' in the Settings tab (postshot-cli.exe, "
-                         "Postshot Studio).")
+    _check_trainer(node)
+    cli = _postshot_path(node)
     steps = max(1000, int(node["steps"].value()))
     max_splats, sh = _splat_knobs(node)
     knobs = node.knobs()
@@ -734,6 +774,8 @@ def _trainer_knobs(node):
 
 @_guard
 def run_all(node):
+    _check_trainer(node)                      # before the export: no minutes lost
+    _check_colmap(node)
     _start_export(node, then=_start_train)      # training shows the splat when it ends
 
 

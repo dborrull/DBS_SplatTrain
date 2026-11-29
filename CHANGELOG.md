@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.2.0 (unreleased)
+- The programs are checked before a step starts: Export + Train stops at once when the trainer
+  (Brush or Postshot) or, with photos, COLMAP is missing, and says how to get it (install.bat, the
+  Settings tab). A new node says so in its panel when it finds no trainer. A disabled node on an
+  input stops the export at once too.
 - Panel: what is used less in closed groups (`postshot options`, `advanced`: max resolution, SH
   degree, skip blurry; `add photos`, `proxy`), more space between sections, and a status easy to
   see: amber title and progress bar while a step runs, green when done, `stopped` in orange.
