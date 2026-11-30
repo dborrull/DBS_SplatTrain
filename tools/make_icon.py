@@ -1,5 +1,6 @@
-"""Draws the DBS_SplatTrain node icon (24 and 48 px): soft Gaussian splats in a tracked camera's
-view frame. python tools/make_icon.py -> nuke/DBS_SplatTrain.png and nuke/DBS_SplatTrain@2x.png"""
+"""Draws the node icons (24 and 48 px): soft Gaussian splats in a tracked camera's view frame.
+DBS_SplatMatte: the same splats as a matte, the one inside a shape (a ring) white, the rest black.
+python tools/make_icon.py -> nuke/DBS_SplatTrain(@2x).png, nuke/DBS_SplatMatte(@2x).png"""
 
 import math
 import os
@@ -21,11 +22,16 @@ SPLATS = [
 ]
 
 
-def draw(size):
+MATTE_IN = 0                              # the splat inside the shape (white in the matte icon)
+
+
+def draw(size, matte=False):
     yy, xx = np.mgrid[0:S, 0:S] / float(S)
     rgb = np.zeros((S, S, 3))
-    rgb[:] = (28, 32, 44)
-    for x, y, sx, sy, ang, col, op in SPLATS:
+    rgb[:] = (78, 80, 88) if matte else (28, 32, 44)
+    for i, (x, y, sx, sy, ang, col, op) in enumerate(SPLATS):
+        if matte:                             # opaque black splats still cover the white one
+            col, op = ((255, 255, 255), 1.0) if i == MATTE_IN else ((0, 0, 0), op)
         a = math.radians(ang)
         dx, dy = xx - x, yy - y
         u = dx * math.cos(a) + dy * math.sin(a)
@@ -34,6 +40,10 @@ def draw(size):
         rgb = rgb * (1 - w) + np.array(col) * w
     img = Image.fromarray(rgb.clip(0, 255).astype(np.uint8)).convert("RGBA")
     d = ImageDraw.Draw(img)
+    if matte:                                 # the FieldShape around the white splat
+        x, y, sx, sy, ang = SPLATS[MATTE_IN][:5]
+        r = 0.19 * S
+        d.ellipse([x * S - r, y * S - r, x * S + r, y * S + r], outline=(255, 120, 200, 255), width=max(4, S // 40))
     m, L, lw = int(0.10 * S), int(0.22 * S), max(4, S // 40)
     for cx, cy, sxn, syn in ((m, m, 1, 1), (S - m, m, -1, 1), (m, S - m, 1, -1), (S - m, S - m, -1, -1)):
         d.line([(cx, cy + syn * L), (cx, cy), (cx + sxn * L, cy)], fill=(235, 240, 250, 255), width=lw)
@@ -47,4 +57,6 @@ if __name__ == "__main__":
     draw(24).save(os.path.join(ROOT, "nuke", "DBS_SplatTrain.png"))
     draw(48).save(os.path.join(ROOT, "nuke", "DBS_SplatTrain@2x.png"))
     draw(256).save(os.path.join(ROOT, "docs", "icon_256.png")) if os.path.isdir(os.path.join(ROOT, "docs")) else None
+    draw(24, True).save(os.path.join(ROOT, "nuke", "DBS_SplatMatte.png"))
+    draw(48, True).save(os.path.join(ROOT, "nuke", "DBS_SplatMatte@2x.png"))
     print("ok")

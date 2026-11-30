@@ -850,6 +850,7 @@ def stop(node):
 # ---- menu ---------------------------------------------------------------------------------
 
 ICON = "DBS_SplatTrain.png"   # next to DBS_SplatTrain.py (in the plugin path), + @2x
+MATTE_ICON = "DBS_SplatMatte.png"
 
 
 def install_menu():
@@ -859,6 +860,6 @@ def install_menu():
     matte = "import DBS_SplatTrain; DBS_SplatTrain.create_matte()"
     tb = nuke.menu("Nodes").findItem("DBS") or nuke.menu("Nodes").addMenu("DBS", icon=ICON)
     tb.addCommand("DBS_SplatTrain", cmd, icon=ICON)
-    tb.addCommand("DBS_SplatMatte", matte, icon=ICON)
+    tb.addCommand("DBS_SplatMatte", matte, icon=MATTE_ICON)
     nuke.menu("Nodes").addMenu("3D").addCommand("DBS_SplatTrain", cmd, icon=ICON)
-    nuke.menu("Nodes").addMenu("3D").addCommand("DBS_SplatMatte", matte, icon=ICON)
+    nuke.menu("Nodes").addMenu("3D").addCommand("DBS_SplatMatte", matte, icon=MATTE_ICON)

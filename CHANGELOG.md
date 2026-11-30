@@ -7,7 +7,8 @@
   cuts the matte and the edges stay soft. Up to three shapes (red, green, blue); red also in
   alpha. The shape is read by name (Tcl), its full transform from its 'matrix' value: no Node
   objects (Nuke Non-commercial). Checked against GeoDeletePoints for every shape (same pixels).
-  `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`, `tools/DBS_splat_matte.py`.
+  Its own icon (`tools/make_icon.py`). `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`,
+  `tools/DBS_splat_matte.py`.
 - Fix: 'make proxy' failed on Spirula splats (their header writes the splat count with leading
   zeros).
 
