@@ -160,6 +160,25 @@ frames where it is visible. It does not remove a static object (e.g. a lamppost 
 frame): nothing is learned behind it, and a soft ghost stays where it was. Delete that in the 3D
 setup, or clean the plate in 2D before training.
 
+### Matte: DBS_SplatMatte
+
+A matte of what a FieldShape holds in the splat, through the track camera: e.g. the tree you
+deleted with a GeoDeletePoints, to treat it in 2D. **DBS > DBS_SplatMatte** (select the
+DBS_SplatTrain node first: it takes its splat and connects its camera). Connect the FieldShape
+(the one in the GeoDeletePoints' mask) to `red` and press **make matte** (about a second).
+
+It renders the splat itself, with the splats inside the shape white and all the others opaque
+black: whatever stands in front of the shape (a bench before the tree) cuts the matte, and the
+edges are as soft as the splat. It holds exactly the splats that GeoDeletePoints deletes
+(checked against it for every shape: sphere, ellipsoid, box, cylinder, cone, torus, line segment,
+plane, with any transform).
+
+- Output: the matte in `red` and in alpha. `green` and `blue` take two more FieldShapes, one
+  matte per channel.
+- The shapes are read at the current frame: press **make matte** again after moving one.
+- The matte splat goes next to the splat (`splat_30000_DBS_SplatMatte1_v1.ply`, one colour per
+  splat, about 4 times lighter); a new one replaces the node's previous one.
+
 ### Proxy
 
 Under `splat` the panel shows how many splats it has and the file size. A splat of 300k splats or

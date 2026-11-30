@@ -240,3 +240,115 @@ push $N_plate
  }
 end_group
 """ % t
+
+
+# ---- DBS_SplatMatte ------------------------------------------------------------------------
+
+MATTE_TILE = 0x9f6f3fff
+
+MATTE_TIPS = {
+    "splat_file": "The splat to make the matte from (.ply): the same one the render uses (the "
+                  "DBS_SplatTrain node's 'splat', or the 3D setup's GeoImport). Filled in when the "
+                  "node is created with a DBS_SplatTrain node selected.",
+    "do_matte": "Write the matte splat (about a second) and show it. Press it again after moving a "
+                "shape, or on another frame if a shape is animated: the shapes are read at the "
+                "current frame.",
+    "matte_file": "The matte splat: the splat's own splats, white inside the shapes and black "
+                  "elsewhere, written next to the splat. The node renders it through 'cam'.",
+}
+
+
+def _mtip(k):
+    return ' t "%s"' % MATTE_TIPS[k].replace('"', '\\"')
+
+
+def matte_template(splat=""):
+    t = {k + "_t": _mtip(k) for k in MATTE_TIPS}
+    t.update(tile=MATTE_TILE, version=__version__, splat=splat.replace('"', '\\"'),
+             py_matte='"import DBS_SplatTrain; DBS_SplatTrain.make_matte(nuke.thisNode())"',
+             py_changed='"import DBS_SplatTrain; DBS_SplatTrain.matte_knob_changed(nuke.thisNode(), nuke.thisKnob())"')
+    return """set cut_paste_input [stack 0]
+push $cut_paste_input
+Group {
+ name DBS_SplatMatte1
+ tile_color %(tile)d
+ label "\\[value dbs_state]"
+ knobChanged %(py_changed)s
+ addUserKnob {20 dbs l DBS_SplatMatte}
+ addUserKnob {26 info l "" +STARTLINE T "<i>inputs: cam (tracked camera), red (a FieldShape);<br>green, blue: optional, more shapes. Output: the matte in rgb,<br>red in alpha.</i>"}
+ addUserKnob {26 sp_splat l "" +STARTLINE T "<font size=1> </font>"}
+ addUserKnob {26 div_splat l splat}
+ addUserKnob {2 splat_file l splat%(splat_file_t)s}
+ splat_file "%(splat)s"
+ addUserKnob {26 splat_info l "" +STARTLINE T " "}
+ addUserKnob {22 do_matte l "<b>  make matte  </b>" +STARTLINE T %(py_matte)s%(do_matte_t)s}
+ addUserKnob {26 status l "" +STARTLINE T " "}
+ addUserKnob {26 sp_out l "" +STARTLINE T "<font size=1> </font>"}
+ addUserKnob {26 div_out l output}
+ addUserKnob {2 matte_file l matte%(matte_file_t)s}
+ addUserKnob {26 matte_info l "" +STARTLINE T " "}
+ addUserKnob {26 note l "" +STARTLINE T "<i>Moved a shape? Press make matte again (shapes are read at the current frame).</i>"}
+ addUserKnob {26 sp_ver l "" +STARTLINE T "<font size=1> </font>"}
+ addUserKnob {26 ver l "" +STARTLINE T "<small>DBS_SplatMatte (DBS_SplatTrain v%(version)s)  -  by David Borrull</small>"}
+ addUserKnob {1 dbs_state +INVISIBLE}
+ dbs_state "no matte"
+ addUserKnob {6 dbs_ready +INVISIBLE}
+}
+ Input {
+  inputs 0
+  name cam
+  xpos 300
+  ypos -300
+ }
+set N_cam [stack 0]
+ Input {
+  inputs 0
+  name red
+  number 1
+  xpos 450
+  ypos -300
+ }
+ Input {
+  inputs 0
+  name green
+  number 2
+  xpos 600
+  ypos -300
+ }
+ Input {
+  inputs 0
+  name blue
+  number 3
+  xpos 750
+  ypos -300
+ }
+ GeoImport {
+  inputs 0
+  name DBS_Matte
+  disable {{!parent.dbs_ready}}
+  xpos 150
+  ypos -260
+ }
+set N_scene [stack 0]
+push $N_scene
+push $N_cam
+push 0
+ SplatRender {
+  inputs 3
+  name DBS_Render
+  xpos 150
+  ypos -180
+ }
+ Expression {
+  expr3 r
+  name DBS_RedToAlpha
+  xpos 150
+  ypos -140
+ }
+ Output {
+  name Output1
+  xpos 150
+  ypos -100
+ }
+end_group
+""" % t

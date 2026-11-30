@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- DBS_SplatMatte, a new node (DBS > DBS_SplatMatte): a matte of what a FieldShape holds in the
+  splat, rendered through the track camera. 'make matte' writes a copy of the splat with the
+  splats inside the shape white and the rest opaque black (SH degree 0), so what stands in front
+  cuts the matte and the edges stay soft. Up to three shapes (red, green, blue); red also in
+  alpha. The shape is read by name (Tcl), its full transform from its 'matrix' value: no Node
+  objects (Nuke Non-commercial). Checked against GeoDeletePoints for every shape (same pixels).
+  `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`, `tools/DBS_splat_matte.py`.
+- Fix: 'make proxy' failed on Spirula splats (their header writes the splat count with leading
+  zeros).
+
 ## 0.3.0 (2026-11-30)
 - Spirula Studio as a third trainer (`trainer` menu: Brush / Postshot / Spirula; free, GPL-3.0,
   a separate program the node runs, `spirula` in Settings). Same dataset: images/, sparse/0 and

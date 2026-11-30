@@ -853,9 +853,12 @@ ICON = "DBS_SplatTrain.png"   # next to DBS_SplatTrain.py (in the plugin path), 
 
 
 def install_menu():
-    """DBS_SplatTrain under the DBS button in the Nodes toolbar (with David's other tools), and in
-    Nodes > 3D."""
+    """DBS_SplatTrain and DBS_SplatMatte under the DBS button in the Nodes toolbar (with David's
+    other tools), and in Nodes > 3D."""
     cmd = "import DBS_SplatTrain; DBS_SplatTrain.create_node()"
+    matte = "import DBS_SplatTrain; DBS_SplatTrain.create_matte()"
     tb = nuke.menu("Nodes").findItem("DBS") or nuke.menu("Nodes").addMenu("DBS", icon=ICON)
     tb.addCommand("DBS_SplatTrain", cmd, icon=ICON)
+    tb.addCommand("DBS_SplatMatte", matte, icon=ICON)
     nuke.menu("Nodes").addMenu("3D").addCommand("DBS_SplatTrain", cmd, icon=ICON)
+    nuke.menu("Nodes").addMenu("3D").addCommand("DBS_SplatMatte", matte, icon=ICON)

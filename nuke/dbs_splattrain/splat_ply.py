@@ -10,6 +10,7 @@ all their properties (colour, spherical harmonics) and their order."""
 import array
 import math
 import os
+import re
 import sys
 
 PRESETS = {"500k": 500000, "100k": 100000}
@@ -110,8 +111,8 @@ def decimate(src, dst, keep):
     body = b"".join(data[i * rec:(i + 1) * rec] for i in kept)
     with open(src, "rb") as f:
         head = f.read(start).decode("ascii")
-    head = head.replace("element vertex %d\n" % n, "element vertex %d\n" % keep, 1)
-    if "element vertex %d\n" % keep not in head:
+    head, done = re.subn(r"element vertex 0*%d\r?\n" % n, "element vertex %d\n" % keep, head, count=1)
+    if not done:                          # Spirula writes the count with leading zeros
         raise PlyError("could not rewrite the header of %s" % src)
     tmp = dst + ".part"
     with open(tmp, "wb") as f:
