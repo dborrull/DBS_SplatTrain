@@ -1,4 +1,4 @@
-![DBS_SplatTrain: Gaussian splats from your camera track, in Nuke](docs/images/banner_v2.jpg)
+![DBS_SplatTrain: Gaussian splats from your camera track, in Nuke](docs/images/banner_v3.jpg)
 
 # DBS_SplatTrain
 

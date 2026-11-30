@@ -1,6 +1,6 @@
 # DBS_SplatTrain - by David Borrull
 # MIT License - Copyright (c) 2026 David Borrull. See LICENSE.
-"""Draws the README banner: docs/images/banner_v2.jpg (1600 x 440), in the style of the other DBS
+"""Draws the README banner: docs/images/banner_v3.jpg (1600 x 440), in the style of the other DBS
 tools' banners (DBS_SceneProjection, ComfyBridge).
 
 python tools/make_banner.py [--image docs/images/banner_source.jpg]   (Pillow; Segoe UI, Windows)
@@ -25,7 +25,7 @@ GLOW = (38, 64, 104)                        # the icon's blue splat, dimmed
 FONTS = "C:/Windows/Fonts"
 TITLE = "DBS_SplatTrain"
 SUB = "Gaussian splats from your camera track, in Nuke"
-FEATURES = "trained with Postshot or Brush \u00b7 aligned to the track camera \u00b7 Nuke 17 splat nodes"
+FEATURES = "Postshot, Spirula or Brush \u00b7 aligned to the track camera \u00b7 Nuke 17 splat nodes"
 TITLE_MAX_W = 640
 TITLE_PREFIX = (255, 160, 80)               # the DBS_ prefix, in the icon's orange splat
 FADE_W = 220                                # px over which the picture fades in from its left edge
@@ -77,7 +77,7 @@ def fade(layer):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", default=os.path.join(ROOT, "docs", "images", "banner_source.jpg"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "docs", "images", "banner_v2.jpg"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "docs", "images", "banner_v3.jpg"))
     a = ap.parse_args()
 
     im = background().convert("RGBA")
