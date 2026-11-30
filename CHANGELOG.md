@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-11-30)
 - Spirula Studio as a third trainer (`trainer` menu: Brush / Postshot / Spirula; free, GPL-3.0,
   a separate program the node runs, `spirula` in Settings). Same dataset: images/, sparse/0 and
   masks/ as they are; `--scene-center none` keeps the track's world, `--disable-viewer 1` lets it
