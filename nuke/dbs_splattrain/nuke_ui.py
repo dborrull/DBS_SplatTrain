@@ -6,7 +6,8 @@ Nuke Non-commercial allows 10 Python Node objects per session, so every button w
 node it belongs to (nuke.thisNode()) and reaches everything else by name (Tcl and knob paths).
 The heavy work runs in separate processes, so Nuke stays usable:
   export: a Nuke terminal (`-t`) runs tools/DBS_export_shot.py on the saved script
-  train:  Brush (brush_app.exe) or Postshot (postshot-cli.exe) trains on the exported dataset
+  train:  Postshot (postshot-cli.exe), Spirula (spirula.exe) or Brush (brush_app.exe) trains on
+          the exported dataset
   proxy:  Nuke's python.exe runs tools/DBS_decimate_splat.py (a lighter copy for the viewer)
 Their progress is shown under the buttons and in the node's label."""
 
@@ -21,7 +22,7 @@ import time
 
 import nuke
 
-from . import postshot, splat_ply
+from . import postshot, spirula, splat_ply
 from .colour import SRGB_ROLE
 from .template import node_template
 
@@ -53,17 +54,19 @@ def _fwd(p):
 
 # ---- node creation ------------------------------------------------------------------------
 
-NO_TRAINER = ("No trainer found: run install.bat in the DBS_SplatTrain folder (it gets Brush), "
-              "or install Postshot Studio. Their paths are in the Settings tab.")
+NO_TRAINER = ("No trainer found: run install.bat in the DBS_SplatTrain folder (it gets Spirula and "
+              "Brush), or install Postshot Studio. Their paths are in the Settings tab.")
 
 
 def create_node():
     brush = DEFAULT_BRUSH if os.path.isfile(DEFAULT_BRUSH) else ""
     colmap = DEFAULT_COLMAP if os.path.isfile(DEFAULT_COLMAP) else ""
     ps = postshot.find_cli()
-    status = "" if (brush or ps) else "<font color=orange>%s</font>" % _lines(NO_TRAINER)
+    sp = spirula.bundled(ROOT)
+    trainer = "Postshot" if ps else ("Spirula" if sp else "Brush")
+    status = "" if (brush or ps or sp) else "<font color=orange>%s</font>" % _lines(NO_TRAINER)
     text = node_template(_fwd(brush), SRGB_ROLE, *_script_range(), colmap=_fwd(colmap),
-                         postshot=ps, status=status)
+                         postshot=ps, status=status, spirula=sp, trainer=trainer)
     path = os.path.join(_temp_dir(), "DBS_SplatTrain_node.nk")
     with open(path, "w") as f:
         f.write(text)
@@ -96,6 +99,11 @@ def _postshot_path(node):
     return cli or postshot.find_cli()
 
 
+def _spirula_path(node):
+    exe = node["spirula"].value().strip() if "spirula" in node.knobs() else ""
+    return exe or spirula.bundled(ROOT)
+
+
 def _colmap_path(node):
     return node["colmap"].value().strip() or DEFAULT_COLMAP
 
@@ -105,7 +113,13 @@ def _check_trainer(node):
         cli = _postshot_path(node)
         if not cli or not os.path.isfile(cli):
             raise SplatError("Postshot not found. Install Postshot (its command line needs a Studio "
-                             "licence) and set 'postshot' in the Settings tab, or pick Brush as the trainer.")
+                             "licence) and set 'postshot' in the Settings tab, or pick Spirula or Brush as "
+                             "the trainer.")
+    elif _trainer(node) == "Spirula":
+        exe = _spirula_path(node)
+        if not exe or not os.path.isfile(exe):
+            raise SplatError("Spirula not found. Run install.bat in the DBS_SplatTrain folder and say yes "
+                             "to Spirula, or set 'spirula' in the Settings tab.")
     elif not os.path.isfile(_brush_path(node)):
         raise SplatError("Brush not found (%s). Run install.bat in the DBS_SplatTrain folder, or set "
                          "'brush' in the Settings tab." % _fwd(_brush_path(node)))
@@ -436,6 +450,8 @@ def _start_train(node, then=None):
         raise SplatError("Nothing exported yet: press '1. export' first.")
     if _trainer(node) == "Postshot":
         return _start_train_postshot(node, out, data, then)
+    if _trainer(node) == "Spirula":
+        return _start_train_spirula(node, out, data, then)
     _check_trainer(node)
     brush = _brush_path(node)
     steps = max(100, int(node["steps"].value()))
@@ -491,7 +507,7 @@ def _start_train(node, then=None):
 
 
 def _splat_knobs(node):
-    """(max splats, 0 = the trainer's own limit; SH degree 0-3), for both trainers. Nodes made
+    """(max splats, 0 = the trainer's own limit; SH degree 0-3), for every trainer. Nodes made
     before these knobs: no limit, degree 3, as they trained then."""
     knobs = node.knobs()
     max_splats = max(0, int(node["max_splats"].value())) if "max_splats" in knobs else 0
@@ -543,6 +559,48 @@ def _start_train_postshot(node, out, data, then=None):
         else:
             name_ok = name
         _trained(node, name_ok, steps, sec, then, "Postshot")
+
+    _run_async(node, cmd, log, done, poll)
+
+
+def _start_train_spirula(node, out, data, then=None):
+    """Spirula Studio on the same dataset (see spirula.py for what was checked). It writes a run
+    folder; the splat is moved out of it as splat_spirula_<steps>.ply when training ends, so the
+    old splat stays until the new one is done."""
+    _check_trainer(node)
+    exe = _spirula_path(node)
+    steps = max(100, int(node["steps"].value()))
+    max_splats, sh = _splat_knobs(node)
+    exports = os.path.join(out, "splats")
+    if not os.path.isdir(exports):
+        os.makedirs(exports)
+    run = "spirula_%d_training" % steps
+    if os.path.isdir(os.path.join(exports, run)):
+        shutil.rmtree(os.path.join(exports, run), ignore_errors=True)
+    cmd = spirula.command(exe, data, exports, run, steps, int(node["max_res"].value()), max_splats, sh)
+    log = os.path.join(out, "train.log")
+    _running(node, "Training with Spirula...", "starting (it reads the images first)", 0, "training 0%")
+
+    def poll(sec):
+        pct, left = spirula.progress(log)
+        _running(node, "Training with Spirula...", "%s%s" % (_minutes(sec),
+                 ", about %s left" % left if left else ""), pct, "training %d%%" % pct)
+
+    def done(code, sec):
+        part = spirula.result(exports, run)
+        if code != 0 or not os.path.isfile(part):
+            _set_status(node, "<font color=orange>training failed: see %s</font>" % _fwd(log), "training failed")
+            _log("training failed:\n" + spirula.log_text(log)[-1500:])
+            return
+        name = os.path.join(exports, "splat_spirula_%d.ply" % steps)
+        try:
+            os.replace(part, name)
+        except OSError as e:                 # e.g. the old one open elsewhere: use it where it is
+            _log("could not move %s: %s" % (part, e))
+            name = part
+        else:
+            shutil.rmtree(os.path.join(exports, run), ignore_errors=True)
+        _trained(node, name, steps, sec, then, "Spirula")
 
     _run_async(node, cmd, log, done, poll)
 

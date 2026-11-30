@@ -10,38 +10,44 @@ Nuke, and bring it back aligned with the track camera.
 ```
 Nuke     render every Nth frame (+ masks of what moves), CameraTracker camera per frame,
          tracker point cloud -> COLMAP binary (sparse/0) or transforms.json
-  -> Postshot or Brush (separate process, command line) trains the splat -> .ply
+  -> Postshot, Spirula or Brush (separate process, command line) trains the splat -> .ply
   -> Nuke 17 splat node, in the track's world
 ```
 
 ## Install
 
 Requirements: **Nuke 17** (its splat nodes, GeoImport and SplatRender; Non-commercial works),
-**Windows**, a trainer (Postshot Studio or Brush, below) and a GPU that runs it (tested on an
+**Windows**, a trainer (Postshot Studio, Spirula or Brush, below) and a GPU that runs it (tested on an
 NVIDIA RTX 4060 Ti, 8 GB). Nothing to install in Python: the node uses Nuke's own. Only tested
 on Windows so far.
 
 **Quick install:** get DBS_SplatTrain (step 1 below), then double-click **`install.bat`** in its
 folder. It adds the node to Nuke's `menu.py` (keeping a copy of the old one as
-`menu.py.bak_DBS_SplatTrain`, and never adding it twice), offers to download Brush v0.3.0 into
-`bin/` (159 MB), and asks whether to get COLMAP too (only for set photos). It runs with Nuke 17's
+`menu.py.bak_DBS_SplatTrain`, and never adding it twice), offers to download the two free
+trainers, Spirula Studio (88 MB) and Brush v0.3.0 (159 MB), into `bin/`, and asks whether to get
+COLMAP too (only for set photos). It runs with Nuke 17's
 own Python, found in `C:/Program Files/Nuke17*`. Restart Nuke and you are done.
 **`uninstall.bat`** takes the lines out of `menu.py` again (lines you added by hand are left
-alone; it tells you which they are). Brush and COLMAP stay in `bin/` until you delete the folder.
+alone; it tells you which they are). Spirula, Brush and COLMAP stay in `bin/` until you delete the folder.
 
 **Trainer.** With a [Postshot](https://www.jawset.com/) **Studio** licence, Postshot is the
 better choice: about 4 times faster than Brush on the park shot, with sharper detail. Install
 Postshot as usual: the node finds its command line, `postshot-cli.exe`, in
 `C:/Program Files/Jawset Postshot/bin` (or set it in the **Settings** tab, `postshot`), and new
-nodes pick it. The free Postshot licence does not run the command line. Without it, Brush (free,
-open source) trains the splats, and `install.bat` gets it for you.
+nodes pick it. The free Postshot licence does not run the command line. Without it,
+[Spirula Studio](https://github.com/harry7557558/spirula-studio) (free, open source) is the
+next choice: sharper than Postshot on the park shot, in about twice its time, and about twice as
+fast as Brush. `install.bat` gets Spirula and Brush for you.
 
 Or by hand:
 
 1. **Get DBS_SplatTrain.** On GitHub, **Code > Download ZIP** (or the zip of a release) and
    unzip it anywhere, e.g. `C:/nuke_tools/DBS_SplatTrain`. Or
    `git clone https://github.com/dborrull/DBS_SplatTrain`.
-2. **Get Brush v0.3.0.** From the [Brush v0.3.0 release](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0),
+2. **Get a trainer.** Spirula: from the [Spirula Studio v2026.11.27 release](https://github.com/harry7557558/spirula-studio/releases/tag/v2026.11.27),
+   download `spirula-2026.11.27-windows-vulkan-x86_64.zip` (88 MB) and unzip it so that the
+   program ends up at `DBS_SplatTrain/bin/spirula-2026.11.27/spirula.exe` (or set the node's
+   **Settings** tab, `spirula`). And/or Brush v0.3.0: from the [Brush v0.3.0 release](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0),
    download `brush-app-x86_64-pc-windows-msvc.zip` (159 MB) and unzip it so that the program ends
    up at `DBS_SplatTrain/bin/brush-v0.3.0/brush_app.exe`. Elsewhere works too: set its path in the
    node's **Settings** tab (`brush`).
@@ -102,22 +108,28 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
   2.5 dB better on the track frames, with less motion-blur smear and sharper detail; the splat
   was about 4 times bigger (650k splats) and took twice as long to train.
 
-### Trainer: Postshot or Brush
+### Trainer: Postshot, Spirula or Brush
 
 **trainer** picks the program that trains the splat, on the same dataset (frames, track cameras,
 tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
 
+The park shot, 80 frames, 30000 steps, 300000 splats, RTX 4060 Ti: Postshot about 5 min,
+Spirula about 11, Brush about 20. Spirula's splat was the sharpest (buildings, branches), with a
+clean lamppost where Postshot's had a dark ghost.
+
 - **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found):
-  faster and sharper (the park shot, 80 frames, 30000 steps: about 5 min, Brush about 20;
-  RTX 4060 Ti). A closed **postshot options** group shows, only for it:
+  the fastest. A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
   - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).
     On the park shot it was the best of Postshot's options, for about 10 s more.
   - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
-- **Brush** (free, open source): the default when Postshot is not installed.
+- **Spirula** (free, open source; new nodes pick it when Postshot is not installed and
+  `install.bat` got it): the sharpest on the park shot. It also reads EXR and can train HDR
+  (linear ACEScg) splats, which the node does not use yet.
+- **Brush** (free, open source): the slowest; new nodes pick it when neither of the others is there.
 
-For both trainers:
+For every trainer:
 
 - **max splats**: the most splats training may create (300000 by default, light in the viewer;
   1000000+ for the finest detail; 0 = the trainer's own limit). Postshot makes many small splats,
@@ -225,6 +237,8 @@ Not in the node yet:
 
 - [Postshot](https://www.jawset.com/) by Jawset (commercial, Studio licence) trains the splats,
   when installed.
+- [Spirula Studio](https://github.com/harry7557558/spirula-studio) by harry7557558 (GPL-3.0) trains
+  the splats, free.
 - [Brush](https://github.com/ArthurBrussee/brush) by Arthur Brussee (Apache 2.0) trains the splats,
   free.
 - [COLMAP](https://colmap.github.io/) (BSD) places the set photos.

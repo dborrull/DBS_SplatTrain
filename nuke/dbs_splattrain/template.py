@@ -4,7 +4,7 @@
 
 Inside: the plate passes through until a splat is loaded; then the splat (GeoImport) is
 rendered through the 'cam' input (SplatRender: scene on input 2, camera on input 1) and
-brought from sRGB to scene_linear (Brush and Postshot learn from sRGB PNGs)."""
+brought from sRGB to scene_linear (the trainers learn from sRGB PNGs)."""
 
 from . import __version__
 
@@ -25,18 +25,21 @@ TIPS = {
                   "cameras, and the splat trains on the frames and the photos. Close-ups that show "
                   "little else may not be placed. Empty = frames only.",
     "colmap": "colmap.exe (COLMAP 4.2.1, in the repo's bin folder). Only needed for photos.",
-    "trainer": "Program that trains the splat. Brush (free, in the repo's bin folder) or Postshot "
-               "(needs a Postshot Studio licence: its command line does not run on the free one). "
-               "New nodes pick Postshot when postshot-cli.exe is installed, Brush otherwise.",
-    "steps": "Training steps. Brush: 30000 for quality (about 20 min for 80 frames on an RTX 4060 Ti), "
-             "7000 for a quick test. Postshot is faster and counts in thousands (30000 -> 30k steps).",
+    "trainer": "Program that trains the splat. Postshot: the fastest (needs a Postshot Studio licence: "
+               "its command line does not run on the free one). Spirula: free, the sharpest on the park "
+               "shot, about twice Postshot's time. Brush: free, the slowest. install.bat gets Spirula "
+               "and Brush into the repo's bin folder. New nodes pick Postshot when postshot-cli.exe is "
+               "installed, else Spirula, else Brush.",
+    "steps": "Training steps. 30000 for quality, 7000 for a quick test. For 80 frames on an RTX 4060 Ti, "
+             "30000 take about 5 min with Postshot, 11 with Spirula, 20 with Brush. Postshot counts in "
+             "thousands (30000 -> 30k steps).",
     "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
                   "way: fewer streaks where the shot shows little (masked areas), but on the park shot "
                   "everything else came out softer, with doubled edges on buildings. "
                   "Splat ADC: the classic method, like Brush; it has no cap, so 'max splats' is ignored.",
     "anti_aliasing": "Postshot only: train with anti-aliasing. Sharper, cleaner fine detail (leaves, grass, "
                      "thin lines); on the park shot it was the best option, for about 10 s more.",
-    "max_splats": "The most splats training may create (Brush and Postshot). 300000 is light in the viewer; "
+    "max_splats": "The most splats training may create (every trainer). 300000 is light in the viewer; "
                   "1000000+ for the finest detail. Postshot makes many small splats, so a proxy made "
                   "afterwards leaves holes: cap them here instead. 0 = the trainer's own limit.",
     "sh_degree": "How much a splat's colour changes with the viewing angle (shine, reflections). 3: full. "
@@ -49,6 +52,7 @@ TIPS = {
                 "DBS_SplatTrain/<node name>.",
     "brush": "brush_app.exe (Brush v0.3.0 is in the repo's bin folder).",
     "postshot": "postshot-cli.exe (Postshot Studio), usually in C:/Program Files/Jawset Postshot/bin.",
+    "spirula": "spirula.exe (Spirula Studio). Empty = the one install.bat put in the repo's bin folder.",
     "splat_file": "The splat the node shows (.ply). Training fills it in; you can also pick any .ply.",
     "proxy_size": "How many splats the proxy keeps (the most visible ones). The full splat is never "
                   "overwritten: the proxy goes next to it as splat_<steps>_500k.ply.",
@@ -72,11 +76,12 @@ def _py(call):
     return '"import DBS_SplatTrain; DBS_SplatTrain.%s(nuke.thisNode())"' % call
 
 
-def node_template(brush, srgb, first=0, last=0, colmap="", postshot="", status=""):
+def node_template(brush, srgb, first=0, last=0, colmap="", postshot="", status="", spirula="", trainer=""):
     t = {k + "_t": _tip(k) for k in TIPS}
     t.update(first=int(first), last=int(last), tile=TILE, version=__version__, brush=brush, srgb=srgb,
              colmap=colmap, postshot=postshot, status=status.replace('"', "'") or " ",
-             trainer_value=" trainer Postshot" + chr(10) if postshot else "",
+             spirula=spirula,
+             trainer_value=(" trainer %s" % (trainer or ("Postshot" if postshot else "Brush"))) + chr(10),
              py_export=_py("export"), py_train=_py("train"),
              py_all=_py("run_all"), py_stop=_py("stop"), py_3d=_py("create_3d"),
              py_proxy=_py("make_proxy"),
@@ -100,7 +105,7 @@ Group {
  step 3
  addUserKnob {26 sp_train l "" +STARTLINE T "<font size=1> </font>"}
  addUserKnob {26 div_train l training}
- addUserKnob {4 trainer l trainer M {Brush Postshot}%(trainer_t)s}
+ addUserKnob {4 trainer l trainer M {Brush Postshot Spirula}%(trainer_t)s}
 %(trainer_value)s addUserKnob {3 steps l steps -STARTLINE%(steps_t)s}
  steps 30000
  addUserKnob {3 max_splats l "max splats" -STARTLINE%(max_splats_t)s}
@@ -159,6 +164,8 @@ Group {
  colmap "%(colmap)s"
  addUserKnob {2 postshot l postshot%(postshot_t)s}
  postshot "%(postshot)s"
+ addUserKnob {2 spirula l spirula%(spirula_t)s}
+ spirula "%(spirula)s"
  addUserKnob {1 dbs_state +INVISIBLE}
  dbs_state "not trained"
  addUserKnob {6 dbs_loaded +INVISIBLE}

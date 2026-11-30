@@ -8,9 +8,10 @@ python tools/DBS_install.py uninstall [--nuke-dir=DIR]
 
 install: adds three lines to menu.py in your .nuke folder (a copy of the old one is kept as
 menu.py.bak_DBS_SplatTrain), between two marker comments so uninstall finds them; never twice.
-Then offers to download Brush v0.3.0 (needed) and COLMAP 4.2.1 (optional, for set photos) into
-bin/, if they are not there yet.
-uninstall: removes only the lines between the markers. bin/ (Brush, COLMAP) stays.
+Then offers to download the free trainers, Spirula Studio 2026.11.27 and Brush v0.3.0 (one of them,
+or Postshot Studio, is needed), and COLMAP 4.2.1 (optional, for set photos) into bin/, if they
+are not there yet.
+uninstall: removes only the lines between the markers. bin/ (Spirula, Brush, COLMAP) stays.
 """
 
 import argparse
@@ -31,6 +32,13 @@ BRUSH = {
     "url": "https://github.com/ArthurBrussee/brush/releases/download/v0.3.0/brush-app-x86_64-pc-windows-msvc.zip",
     "dir": os.path.join(BIN, "brush-v0.3.0"),
     "exe": os.path.join(BIN, "brush-v0.3.0", "brush_app.exe"),
+}
+SPIRULA = {
+    "name": "Spirula Studio 2026.11.27",
+    "url": "https://github.com/harry7557558/spirula-studio/releases/download/v2026.11.27/"
+           "spirula-2026.11.27-windows-vulkan-x86_64.zip",
+    "dir": os.path.join(BIN, "spirula-2026.11.27"),
+    "exe": os.path.join(BIN, "spirula-2026.11.27", "spirula.exe"),
 }
 COLMAP_URL = "https://github.com/colmap/colmap/releases/download/4.2.1/colmap-x64-windows-%s.zip"
 COLMAP = {
@@ -201,12 +209,20 @@ def has_nvidia():
 
 
 def install_tools(yes):
+    if os.path.isfile(SPIRULA["exe"]):
+        print("DBS: Spirula is there: %s" % SPIRULA["exe"])
+    elif ask("Download Spirula Studio (88 MB, free trainer: sharper than Brush, about twice as fast)?",
+             True, yes):
+        fetch(SPIRULA, SPIRULA["url"])
+    else:
+        print("DBS: no Spirula (run install.bat again to get it later).")
+
     if os.path.isfile(BRUSH["exe"]):
         print("DBS: Brush is there: %s" % BRUSH["exe"])
-    elif ask("Download Brush v0.3.0 (159 MB, needed to train)?", True, yes):
+    elif ask("Download Brush v0.3.0 (159 MB, the other free trainer)?", True, yes):
         fetch(BRUSH, BRUSH["url"])
     else:
-        print("DBS: no Brush: set its path in the node's Settings tab (brush) before training.")
+        print("DBS: no Brush (run install.bat again to get it later).")
 
     if os.path.isfile(COLMAP["exe"]):
         print("DBS: COLMAP is there: %s" % COLMAP["exe"])
@@ -222,7 +238,7 @@ def install_tools(yes):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("action", choices=["install", "uninstall"])
-    ap.add_argument("--yes", action="store_true", help="download Brush without asking")
+    ap.add_argument("--yes", action="store_true", help="download Spirula and Brush without asking")
     ap.add_argument("--no-download", action="store_true", help="only menu.py")
     ap.add_argument("--nuke-dir", default="", help="the .nuke folder (default: ~/.nuke)")
     a = ap.parse_args()
@@ -233,7 +249,7 @@ def main():
     if a.action == "uninstall":
         uninstall_menu(nuke_dir)
         print()
-        print("DBS: Brush and COLMAP stay in %s: delete the folder to remove everything." % ROOT)
+        print("DBS: Spirula, Brush and COLMAP stay in %s: delete the folder to remove everything." % ROOT)
         return
     install_menu(nuke_dir)
     if not a.no_download:

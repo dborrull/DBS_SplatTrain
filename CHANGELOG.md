@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+- Spirula Studio as a third trainer (`trainer` menu: Brush / Postshot / Spirula; free, GPL-3.0,
+  a separate program the node runs, `spirula` in Settings). Same dataset: images/, sparse/0 and
+  masks/ as they are; `--scene-center none` keeps the track's world, `--disable-viewer 1` lets it
+  end when training does. Progress in the panel from its log; the splat is moved out of its run
+  folder as `splat_spirula_<steps>.ply` when done. On the park shot (30000 steps, 300000 splats)
+  it took 11 min (Postshot 5, Brush 20) and gave the sharpest splat. `install.bat` offers it
+  first; new nodes pick Postshot when found, else Spirula, else Brush.
+  `nuke/dbs_splattrain/spirula.py`.
+
 ## 0.2.0 (2026-11-29)
 - The programs are checked before a step starts: Export + Train stops at once when the trainer
   (Brush or Postshot) or, with photos, COLMAP is missing, and says how to get it (install.bat, the
