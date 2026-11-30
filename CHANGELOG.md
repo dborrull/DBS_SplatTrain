@@ -9,6 +9,10 @@
   it took 11 min (Postshot 5, Brush 20) and gave the sharpest splat. `install.bat` offers it
   first; new nodes pick Postshot when found, else Spirula, else Brush.
   `nuke/dbs_splattrain/spirula.py`.
+- Brush becomes the fallback: `install.bat` asks for it with the default answer no when Spirula
+  is there (yes without Spirula; `--yes` no longer gets it next to Spirula). Old nodes that
+  train with Brush keep working.
+- Banner: Postshot, Spirula or Brush (`docs/images/banner_v3.jpg`).
 
 ## 0.2.0 (2026-11-29)
 - The programs are checked before a step starts: Export + Train stops at once when the trainer

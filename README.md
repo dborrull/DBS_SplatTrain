@@ -23,9 +23,9 @@ on Windows so far.
 
 **Quick install:** get DBS_SplatTrain (step 1 below), then double-click **`install.bat`** in its
 folder. It adds the node to Nuke's `menu.py` (keeping a copy of the old one as
-`menu.py.bak_DBS_SplatTrain`, and never adding it twice), offers to download the two free
-trainers, Spirula Studio (88 MB) and Brush v0.3.0 (159 MB), into `bin/`, and asks whether to get
-COLMAP too (only for set photos). It runs with Nuke 17's
+`menu.py.bak_DBS_SplatTrain`, and never adding it twice), offers to download the free trainer
+Spirula Studio (88 MB) into `bin/`, then asks about Brush v0.3.0 (159 MB, the fallback: say no
+unless Spirula does not run on your machine) and COLMAP (only for set photos). It runs with Nuke 17's
 own Python, found in `C:/Program Files/Nuke17*`. Restart Nuke and you are done.
 **`uninstall.bat`** takes the lines out of `menu.py` again (lines you added by hand are left
 alone; it tells you which they are). Spirula, Brush and COLMAP stay in `bin/` until you delete the folder.
@@ -37,7 +37,8 @@ Postshot as usual: the node finds its command line, `postshot-cli.exe`, in
 nodes pick it. The free Postshot licence does not run the command line. Without it,
 [Spirula Studio](https://github.com/harry7557558/spirula-studio) (free, open source) is the
 next choice: sharper than Postshot on the park shot, in about twice its time, and about twice as
-fast as Brush. `install.bat` gets Spirula and Brush for you.
+fast as Brush. `install.bat` gets Spirula for you. Brush, the slowest, stays as a fallback in
+case Spirula does not run on your machine.
 
 Or by hand:
 
@@ -47,7 +48,7 @@ Or by hand:
 2. **Get a trainer.** Spirula: from the [Spirula Studio v2026.11.27 release](https://github.com/harry7557558/spirula-studio/releases/tag/v2026.11.27),
    download `spirula-2026.11.27-windows-vulkan-x86_64.zip` (88 MB) and unzip it so that the
    program ends up at `DBS_SplatTrain/bin/spirula-2026.11.27/spirula.exe` (or set the node's
-   **Settings** tab, `spirula`). And/or Brush v0.3.0: from the [Brush v0.3.0 release](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0),
+   **Settings** tab, `spirula`). Only if Spirula does not run on your machine, Brush v0.3.0: from the [Brush v0.3.0 release](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0),
    download `brush-app-x86_64-pc-windows-msvc.zip` (159 MB) and unzip it so that the program ends
    up at `DBS_SplatTrain/bin/brush-v0.3.0/brush_app.exe`. Elsewhere works too: set its path in the
    node's **Settings** tab (`brush`).
@@ -127,7 +128,8 @@ clean lamppost where Postshot's had a dark ghost.
 - **Spirula** (free, open source; new nodes pick it when Postshot is not installed and
   `install.bat` got it): the sharpest on the park shot. It also reads EXR and can train HDR
   (linear ACEScg) splats, which the node does not use yet.
-- **Brush** (free, open source): the slowest; new nodes pick it when neither of the others is there.
+- **Brush** (free, open source): the slowest, kept as a fallback if Spirula does not run on your
+  machine; new nodes pick it when neither of the others is there.
 
 For every trainer:
 

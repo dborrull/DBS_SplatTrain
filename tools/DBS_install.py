@@ -8,9 +8,9 @@ python tools/DBS_install.py uninstall [--nuke-dir=DIR]
 
 install: adds three lines to menu.py in your .nuke folder (a copy of the old one is kept as
 menu.py.bak_DBS_SplatTrain), between two marker comments so uninstall finds them; never twice.
-Then offers to download the free trainers, Spirula Studio 2026.11.27 and Brush v0.3.0 (one of them,
-or Postshot Studio, is needed), and COLMAP 4.2.1 (optional, for set photos) into bin/, if they
-are not there yet.
+Then offers to download into bin/, if they are not there yet: the free trainer Spirula Studio
+2026.11.27 (it, Brush or Postshot Studio is needed), Brush v0.3.0 (the fallback: default no when
+Spirula is there) and COLMAP 4.2.1 (optional, for set photos).
 uninstall: removes only the lines between the markers. bin/ (Spirula, Brush, COLMAP) stays.
 """
 
@@ -219,10 +219,14 @@ def install_tools(yes):
 
     if os.path.isfile(BRUSH["exe"]):
         print("DBS: Brush is there: %s" % BRUSH["exe"])
-    elif ask("Download Brush v0.3.0 (159 MB, the other free trainer)?", True, yes):
-        fetch(BRUSH, BRUSH["url"])
     else:
-        print("DBS: no Brush (run install.bat again to get it later).")
+        spirula = os.path.isfile(SPIRULA["exe"])    # Brush is the fallback: asked, yes only without Spirula
+        if ask("Download Brush v0.3.0 (159 MB, the other free trainer: %s)?"
+               % ("only if Spirula does not run on this machine" if spirula else "slower than Spirula"),
+               not spirula, yes and not spirula):
+            fetch(BRUSH, BRUSH["url"])
+        else:
+            print("DBS: no Brush (run install.bat again to get it later).")
 
     if os.path.isfile(COLMAP["exe"]):
         print("DBS: COLMAP is there: %s" % COLMAP["exe"])
@@ -238,7 +242,7 @@ def install_tools(yes):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("action", choices=["install", "uninstall"])
-    ap.add_argument("--yes", action="store_true", help="download Spirula and Brush without asking")
+    ap.add_argument("--yes", action="store_true", help="download Spirula without asking (Brush only if Spirula is missing)")
     ap.add_argument("--no-download", action="store_true", help="only menu.py")
     ap.add_argument("--nuke-dir", default="", help="the .nuke folder (default: ~/.nuke)")
     a = ap.parse_args()
