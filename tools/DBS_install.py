@@ -211,7 +211,7 @@ def has_nvidia():
 def install_tools(yes):
     if os.path.isfile(SPIRULA["exe"]):
         print("DBS: Spirula is there: %s" % SPIRULA["exe"])
-    elif ask("Download Spirula Studio (88 MB, free trainer: sharper than Brush, about twice as fast)?",
+    elif ask("Download Spirula Studio (88 MB, free trainer)?",
              True, yes):
         fetch(SPIRULA, SPIRULA["url"])
     else:
@@ -221,8 +221,8 @@ def install_tools(yes):
         print("DBS: Brush is there: %s" % BRUSH["exe"])
     else:
         spirula = os.path.isfile(SPIRULA["exe"])    # Brush is the fallback: asked, yes only without Spirula
-        if ask("Download Brush v0.3.0 (159 MB, the other free trainer: %s)?"
-               % ("only if Spirula does not run on this machine" if spirula else "slower than Spirula"),
+        if ask("Download Brush v0.3.0 (159 MB, the other free trainer%s)?"
+               % (": for example if Spirula does not run on this machine" if spirula else ""),
                not spirula, yes and not spirula):
             fetch(BRUSH, BRUSH["url"])
         else:

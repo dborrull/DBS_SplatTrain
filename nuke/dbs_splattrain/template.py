@@ -25,14 +25,13 @@ TIPS = {
                   "cameras, and the splat trains on the frames and the photos. Close-ups that show "
                   "little else may not be placed. Empty = frames only.",
     "colmap": "colmap.exe (COLMAP 4.2.1, in the repo's bin folder). Only needed for photos.",
-    "trainer": "Program that trains the splat. Postshot: the fastest (needs a Postshot Studio licence: "
-               "its command line does not run on the free one). Spirula: free, a very sharp splat on the park "
-               "shot, about twice Postshot's time. Brush: free, the slowest. install.bat gets Spirula "
+    "trainer": "Program that trains the splat. Postshot needs a Postshot Studio licence (its command "
+               "line does not run on the free one). Spirula and Brush are free. install.bat gets Spirula "
                "and Brush into the repo's bin folder. New nodes pick Postshot when postshot-cli.exe is "
                "installed, else Spirula, else Brush.",
-    "steps": "Training steps. 30000 for quality, 7000 for a quick test. For 80 frames on an RTX 4060 Ti, "
-             "30000 take about 5 min with Postshot, 11 with Spirula, 20 with Brush. Postshot counts in "
-             "thousands (30000 -> 30k steps).",
+    "steps": "Training steps. 30000 for quality, 7000 for a quick test. Training takes from a few minutes "
+             "to half an hour, depending on the trainer, the GPU and the number of frames. Postshot counts "
+             "in thousands (30000 -> 30k steps).",
     "ps_profile": "Postshot only: how it trains. Splat3: its default. Splat MCMC: spreads the splats in another "
                   "way: fewer streaks where the shot shows little (masked areas), but on the park shot "
                   "everything else came out softer, with doubled edges on buildings. "

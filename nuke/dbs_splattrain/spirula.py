@@ -5,8 +5,7 @@
 Spirula Studio (github.com/harry7557558/spirula-studio, GPL-3.0, free) is a separate program:
 install.bat downloads it into bin/, and the node only runs spirula.exe, as it runs Brush.
 Checked with v2026.11.27 on the exported park dataset (80 frames, 30000 steps, 300000 splats):
-11.2 min on an RTX 4060 Ti (Postshot about 5, Brush about 20), a very sharp splat, and the
-masked lamppost came out clean.
+11.2 min on an RTX 4060 Ti, and the masked lamppost came out clean.
 - it reads the dataset's folders as they are: images/, sparse/0 (the track cameras and the
   tracker points as the starting splats) and masks/ (black = ignored, white = kept, as in Brush);
 - --scene-center none keeps the track's world (its scene_transform.json is the identity);

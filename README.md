@@ -30,15 +30,13 @@ own Python, found in `C:/Program Files/Nuke17*`. Restart Nuke and you are done.
 **`uninstall.bat`** takes the lines out of `menu.py` again (lines you added by hand are left
 alone; it tells you which they are). Spirula, Brush and COLMAP stay in `bin/` until you delete the folder.
 
-**Trainer.** With a [Postshot](https://www.jawset.com/) **Studio** licence, Postshot is the
-better choice: about 4 times faster than Brush on the park shot, with sharper detail. Install
-Postshot as usual: the node finds its command line, `postshot-cli.exe`, in
-`C:/Program Files/Jawset Postshot/bin` (or set it in the **Settings** tab, `postshot`), and new
-nodes pick it. The free Postshot licence does not run the command line. Without it,
-[Spirula Studio](https://github.com/harry7557558/spirula-studio) (free, open source) is the
-next choice: it gave a very sharp splat on the park shot, in about twice Postshot's time and
-about twice as fast as Brush. `install.bat` gets Spirula for you. Brush, the slowest, stays as a fallback in
-case Spirula does not run on your machine.
+**Trainer.** The node runs one of three trainers, whichever is installed:
+[Postshot](https://www.jawset.com/) (needs a **Studio** licence: the free one does not run its
+command line), [Spirula Studio](https://github.com/harry7557558/spirula-studio) or
+[Brush](https://github.com/ArthurBrussee/brush) (both free and open source). Install Postshot as
+usual: the node finds its command line, `postshot-cli.exe`, in `C:/Program Files/Jawset Postshot/bin`
+(or set it in the **Settings** tab, `postshot`). `install.bat` gets Spirula for you, and Brush
+if you want it too (for example if Spirula does not run on your machine).
 
 Or by hand:
 
@@ -114,24 +112,22 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
 **trainer** picks the program that trains the splat, on the same dataset (frames, track cameras,
 tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
 
-The park shot, 80 frames, 30000 steps, 300000 splats, RTX 4060 Ti: Postshot about 5 min,
-Spirula about 11, Brush about 20.
+New nodes pick Postshot when `postshot-cli.exe` is found, else Spirula, else Brush; change it
+in **trainer** at any time.
 
-- **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found):
-  the fastest. A closed **postshot options** group shows, only for it:
+- **Postshot** (needs Postshot Studio). A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
   - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).
     On the park shot it was the best of Postshot's options, for about 10 s more.
-  - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
-- **Spirula** (free, open source; new nodes pick it when Postshot is not installed and
-  `install.bat` got it): a very sharp splat on the park shot. The node runs it with its
+  - **photo compensation**: evens out exposure between frames and set photos.
+- **Spirula** (free, open source; `install.bat` gets it). The node runs it with its
   calibration correction off: on (Spirula's default), it refines the cameras while training, so
   its splat fits those cameras instead of the track's and lands up to ~4 px off in the corners in
   Nuke. It also reads EXR and can train HDR (linear ACEScg) splats, which the node does not use
   yet.
-- **Brush** (free, open source): the slowest, kept as a fallback if Spirula does not run on your
-  machine; new nodes pick it when neither of the others is there.
+- **Brush** (free, open source; `install.bat` gets it if you say yes): for example if Spirula
+  does not run on your machine.
 
 For every trainer:
 
@@ -145,8 +141,8 @@ Or step by step: **1. export** (frames every N, cameras, tracker points, then th
 `<script folder>/DBS_SplatTrain/<node name>/`: `dataset/`, `splats/splat_<steps>.ply`,
 `export.log`, `train.log` (with photos also `colmap/` and `photos.log`).
 
-Timing on an RTX 4060 Ti (8 GB): export about 1 min for 80 frames at 1920x1080; training 30000
-steps about 20 min.
+The export takes about 1 min for 80 frames at 1920x1080 (RTX 4060 Ti). Training takes from a
+few minutes to half an hour, depending on the trainer, the GPU, the number of frames and steps.
 
 The node outputs an image, so the splat itself is not in the 3D viewer. **create 3D setup** puts
 it next to the node as GeoImport -> SplatRender (through the same camera) -> OCIOColorSpace, to
