@@ -9,6 +9,11 @@
   objects (Nuke Non-commercial). Checked against GeoDeletePoints for every shape (same pixels).
   Its own icon (`tools/make_icon.py`). `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`,
   `tools/DBS_splat_matte.py`.
+- Spirula trains with its calibration correction off (`--calib-correction off --use-calib-warp 0`).
+  With it on (its default), it refines the cameras while training, so the splat fits those cameras
+  instead of the track's and lands up to ~4 px off in the corners in Nuke. On 10 held-out park
+  frames rendered through the track camera: 19.0 dB PSNR / 0.58 SSIM off, 18.0 / 0.48 on
+  (Postshot 18.0 / 0.47).
 - Fix: 'make proxy' failed on Spirula splats (their header writes the splat count with leading
   zeros).
 

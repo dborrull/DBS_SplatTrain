@@ -12,6 +12,11 @@ masked lamppost came out clean.
 - --scene-center none keeps the track's world (its scene_transform.json is the identity);
 - --disable-viewer 1: otherwise it serves a web viewer on port 7007 and keeps running after
   training;
+- --calib-correction off, --use-calib-warp 0: by default it refines the cameras' calibration
+  (and warps it on a 9x9 grid), so the splat fits its corrected cameras and, rendered through the
+  track camera in Nuke, lands up to ~4 px off in the corners. Measured on 10 held-out park frames
+  (2026-12-01): 19.0 dB / SSIM 0.58 with it off, 18.0 dB / 0.48 with it on, Postshot 18.0 / 0.47.
+  Its per-image exposure and colour (ppisp, bilateral grid) stay on: off was not better;
 - it trains on every image (eval_mode 'all': nothing held out);
 - it writes its own log to <dataset>/logs, and the run to <output prefix>/<run name>/<run name>.ply
   (with a .tar checkpoint, config.json and scene_transform.json beside it).
@@ -39,6 +44,7 @@ def command(exe, data, out_dir, run_name, steps, max_res, max_splats, sh_degree=
            "--output-dir-prefix", out_dir, "--output-dir-name", run_name,
            "--num-iterations", str(int(steps)),
            "--scene-center", "none", "--disable-viewer", "1",
+           "--calib-correction", "off", "--use-calib-warp", "0",
            "--max-resolution", str(int(max_res)),
            "--sh-degree", str(min(3, max(0, int(sh_degree))))]
     if max_splats > 0:

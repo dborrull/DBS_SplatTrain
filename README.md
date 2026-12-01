@@ -118,6 +118,12 @@ The park shot, 80 frames, 30000 steps, 300000 splats, RTX 4060 Ti: Postshot abou
 Spirula about 11, Brush about 20. Spirula's splat was the sharpest (buildings, branches), with a
 clean lamppost where Postshot's had a dark ghost.
 
+Measured on 10 frames left out of training (trained on the other 70), rendered in Nuke through
+the track camera and compared with the plate: Postshot 18.0 dB PSNR / 0.47 SSIM, Spirula 19.0 dB /
+0.58. The node runs Spirula with its calibration correction off: on, it refines the cameras while
+training, so its splat fits those cameras instead of the track's and lands up to ~4 px off in the
+corners in Nuke (18.0 dB / 0.48).
+
 - **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found):
   the fastest. A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
