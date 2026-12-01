@@ -26,7 +26,7 @@ TIPS = {
                   "little else may not be placed. Empty = frames only.",
     "colmap": "colmap.exe (COLMAP 4.2.1, in the repo's bin folder). Only needed for photos.",
     "trainer": "Program that trains the splat. Postshot: the fastest (needs a Postshot Studio licence: "
-               "its command line does not run on the free one). Spirula: free, the sharpest on the park "
+               "its command line does not run on the free one). Spirula: free, a very sharp splat on the park "
                "shot, about twice Postshot's time. Brush: free, the slowest. install.bat gets Spirula "
                "and Brush into the repo's bin folder. New nodes pick Postshot when postshot-cli.exe is "
                "installed, else Spirula, else Brush.",

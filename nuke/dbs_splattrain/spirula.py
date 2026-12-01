@@ -5,7 +5,7 @@
 Spirula Studio (github.com/harry7557558/spirula-studio, GPL-3.0, free) is a separate program:
 install.bat downloads it into bin/, and the node only runs spirula.exe, as it runs Brush.
 Checked with v2026.11.27 on the exported park dataset (80 frames, 30000 steps, 300000 splats):
-11.2 min on an RTX 4060 Ti (Postshot about 5, Brush about 20), sharper than Postshot, and the
+11.2 min on an RTX 4060 Ti (Postshot about 5, Brush about 20), a very sharp splat, and the
 masked lamppost came out clean.
 - it reads the dataset's folders as they are: images/, sparse/0 (the track cameras and the
   tracker points as the starting splats) and masks/ (black = ignored, white = kept, as in Brush);
@@ -15,7 +15,7 @@ masked lamppost came out clean.
 - --calib-correction off, --use-calib-warp 0: by default it refines the cameras' calibration
   (and warps it on a 9x9 grid), so the splat fits its corrected cameras and, rendered through the
   track camera in Nuke, lands up to ~4 px off in the corners. Measured on 10 held-out park frames
-  (2026-12-01): 19.0 dB / SSIM 0.58 with it off, 18.0 dB / 0.48 with it on, Postshot 18.0 / 0.47.
+  (2026-12-01): better with it off on every frame (about +1 dB PSNR, +0.1 SSIM).
   Its per-image exposure and colour (ppisp, bilateral grid) stay on: off was not better;
 - it trains on every image (eval_mode 'all': nothing held out);
 - it writes its own log to <dataset>/logs, and the run to <output prefix>/<run name>/<run name>.ply

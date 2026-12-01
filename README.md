@@ -36,8 +36,8 @@ Postshot as usual: the node finds its command line, `postshot-cli.exe`, in
 `C:/Program Files/Jawset Postshot/bin` (or set it in the **Settings** tab, `postshot`), and new
 nodes pick it. The free Postshot licence does not run the command line. Without it,
 [Spirula Studio](https://github.com/harry7557558/spirula-studio) (free, open source) is the
-next choice: sharper than Postshot on the park shot, in about twice its time, and about twice as
-fast as Brush. `install.bat` gets Spirula for you. Brush, the slowest, stays as a fallback in
+next choice: it gave a very sharp splat on the park shot, in about twice Postshot's time and
+about twice as fast as Brush. `install.bat` gets Spirula for you. Brush, the slowest, stays as a fallback in
 case Spirula does not run on your machine.
 
 Or by hand:
@@ -115,14 +115,7 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
 tracker points, masks, set photos), and the splat comes back the same way, in the track's world.
 
 The park shot, 80 frames, 30000 steps, 300000 splats, RTX 4060 Ti: Postshot about 5 min,
-Spirula about 11, Brush about 20. Spirula's splat was the sharpest (buildings, branches), with a
-clean lamppost where Postshot's had a dark ghost.
-
-Measured on 10 frames left out of training (trained on the other 70), rendered in Nuke through
-the track camera and compared with the plate: Postshot 18.0 dB PSNR / 0.47 SSIM, Spirula 19.0 dB /
-0.58. The node runs Spirula with its calibration correction off: on, it refines the cameras while
-training, so its splat fits those cameras instead of the track's and lands up to ~4 px off in the
-corners in Nuke (18.0 dB / 0.48).
+Spirula about 11, Brush about 20.
 
 - **Postshot** (needs Postshot Studio; new nodes pick it when `postshot-cli.exe` is found):
   the fastest. A closed **postshot options** group shows, only for it:
@@ -132,8 +125,11 @@ corners in Nuke (18.0 dB / 0.48).
     On the park shot it was the best of Postshot's options, for about 10 s more.
   - **photo compensation**: evens out exposure between frames and set photos (Brush does not).
 - **Spirula** (free, open source; new nodes pick it when Postshot is not installed and
-  `install.bat` got it): the sharpest on the park shot. It also reads EXR and can train HDR
-  (linear ACEScg) splats, which the node does not use yet.
+  `install.bat` got it): a very sharp splat on the park shot. The node runs it with its
+  calibration correction off: on (Spirula's default), it refines the cameras while training, so
+  its splat fits those cameras instead of the track's and lands up to ~4 px off in the corners in
+  Nuke. It also reads EXR and can train HDR (linear ACEScg) splats, which the node does not use
+  yet.
 - **Brush** (free, open source): the slowest, kept as a fallback if Spirula does not run on your
   machine; new nodes pick it when neither of the others is there.
 

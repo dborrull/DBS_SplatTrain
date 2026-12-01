@@ -12,8 +12,7 @@
 - Spirula trains with its calibration correction off (`--calib-correction off --use-calib-warp 0`).
   With it on (its default), it refines the cameras while training, so the splat fits those cameras
   instead of the track's and lands up to ~4 px off in the corners in Nuke. On 10 held-out park
-  frames rendered through the track camera: 19.0 dB PSNR / 0.58 SSIM off, 18.0 / 0.48 on
-  (Postshot 18.0 / 0.47).
+  frames rendered through the track camera it was better with it off on every frame.
 - Fix: 'make proxy' failed on Spirula splats (their header writes the splat count with leading
   zeros).
 
@@ -23,7 +22,7 @@
   masks/ as they are; `--scene-center none` keeps the track's world, `--disable-viewer 1` lets it
   end when training does. Progress in the panel from its log; the splat is moved out of its run
   folder as `splat_spirula_<steps>.ply` when done. On the park shot (30000 steps, 300000 splats)
-  it took 11 min (Postshot 5, Brush 20) and gave the sharpest splat. `install.bat` offers it
+  it took 11 min (Postshot 5, Brush 20) and gave a very sharp splat. `install.bat` offers it
   first; new nodes pick Postshot when found, else Spirula, else Brush.
   `nuke/dbs_splattrain/spirula.py`.
 - Brush becomes the fallback: `install.bat` asks for it with the default answer no when Spirula
