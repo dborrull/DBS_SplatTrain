@@ -177,6 +177,12 @@ plane, with any transform).
 - The matte splat goes next to the splat (`splat_30000_DBS_SplatMatte1_v1.ply`, one colour per
   splat, about 4 times lighter); a new one replaces the node's previous one.
 
+Without the node: SplatRender can also output a position pass and normals (`position_channels`,
+`normal_channels`), so a P-matte (a PMask gizmo, for example) on them works too, and for solid
+things (a bench, a wall) it is enough. Those passes keep one position per pixel, the front one,
+so on soft, see-through things (leaves, grass, edges) the matte can come out noisy or hard;
+DBS_SplatMatte picks the splats in 3D and keeps the splat's own soft edges there.
+
 ### Proxy
 
 Under `splat` the panel shows how many splats it has and the file size. A splat of 300k splats or
