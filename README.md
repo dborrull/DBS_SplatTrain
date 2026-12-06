@@ -76,7 +76,7 @@ Use Brush v0.3.0: later versions changed their command line (see Brush notes bel
 </p>
 
 1. Connect the plate to `plate`, the tracked camera to `cam`, the CameraTracker's point cloud to
-   `points` and, if something moves, a roto of it (alpha) to `mask`. The plate must be
+   `points` (CameraTrackerPointCloud or, in the new 3D system, GeoCameraTrackerPoints) and, if something moves, a roto of it (alpha) to `mask`. The plate must be
    undistorted (the cameras are pinhole).
 2. Save the script: the export reads it from disk (the node saves it again if it has changes).
 3. Press **Export + Train**. Progress shows under the buttons and in the node's label;

@@ -73,17 +73,37 @@ def camera_at(cam, frame, name, w, h):
             "width": w, "height": h}
 
 
-def tracker_points(src):
+def stage_points(src, frame):
+    """Points of the new 3D system (GeoCameraTrackerPoints and other Geo nodes): every Points prim
+    of the node's USD stage, in world space."""
+    from pxr import Usd, UsdGeom
+    t = Usd.TimeCode(frame)
+    cache = UsdGeom.XformCache(t)
     pts = []
-    geo = src["geo_select"].getGeometry() if "geo_select" in src.knobs() else None
-    if geo is None:
+    for prim in src.getStage().Traverse():
+        if not prim.IsA(UsdGeom.Points):
+            continue
+        m = cache.GetLocalToWorldTransform(prim)
+        for v in UsdGeom.Points(prim).GetPointsAttr().Get(t) or []:
+            q = m.Transform(v)
+            pts.append((q[0], q[1], q[2]))
+    return pts
+
+
+def tracker_points(src, frame):
+    pts = []
+    if "geo_select" in src.knobs():          # classic 3D: CameraTrackerPointCloud
+        geo = src["geo_select"].getGeometry()
+        for obj in geo or []:
+            m = obj.transform()
+            for p in obj.points():
+                q = m.transform(p)
+                pts.append((q.x, q.y, q.z))
+    elif hasattr(src, "getStage"):           # new 3D: GeoCameraTrackerPoints
+        pts = stage_points(src, frame)
+    if not pts:
         sys.exit("DBS: the 'points' node %s gives no points: is it disabled, or not a point cloud?"
                  % src.name())
-    for obj in geo:
-        m = obj.transform()
-        for p in obj.points():
-            q = m.transform(p)
-            pts.append((q.x, q.y, q.z))
     return pts
 
 
@@ -160,6 +180,7 @@ def main():
             os.makedirs(os.path.join(out, sub))
     print("DBS: %d frames (%d-%d step %d), %dx%d -> %s" % (len(frames), first, last, a.step, w, h, out))
 
+    pts = tracker_points(nuke.toNode(a.points), frames[0]) if a.points else []   # before the long render
     sec = render(read, os.path.join(out, "images", "frame_####.png"), frames, square=square)
     print("DBS: images rendered in %.1f s" % sec)
     if a.mask:
@@ -168,7 +189,6 @@ def main():
         print("DBS: masks rendered in %.1f s" % sec)
 
     cams = [camera_at(cam, f, "frame_%04d.png" % f, w, h) for f in frames]
-    pts = tracker_points(nuke.toNode(a.points)) if a.points else []
     print("DBS: %d cameras, %d tracker points" % (len(cams), len(pts)))
     if a.format == "colmap":
         print("DBS: wrote", dataset.write_colmap(out, cams, pts))

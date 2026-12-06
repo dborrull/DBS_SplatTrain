@@ -9,6 +9,10 @@
   objects (Nuke Non-commercial). Checked against GeoDeletePoints for every shape (same pixels).
   Its own icon (`tools/make_icon.py`). `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`,
   `tools/DBS_splat_matte.py`.
+- Fix: the `points` input now takes the new 3D system's tracker points (GeoCameraTrackerPoints,
+  read from the node's USD stage: every Points prim, in world space). Before, only the classic
+  CameraTrackerPointCloud worked and the export failed with "gives no points". The points are
+  checked before the plate renders, so a wrong input fails at once.
 - Spirula trains with its calibration correction off (`--calib-correction off --use-calib-warp 0`).
   With it on (its default), it refines the cameras while training, so the splat fits those cameras
   instead of the track's and lands up to ~4 px off in the corners in Nuke. On 10 held-out park
