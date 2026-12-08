@@ -9,6 +9,9 @@
   objects (Nuke Non-commercial). Checked against GeoDeletePoints for every shape (same pixels).
   Its own icon (`tools/make_icon.py`). `nuke/dbs_splattrain/splat_matte.py`, `matte_ui.py`,
   `tools/DBS_splat_matte.py`.
+- README: without the node, a P-matte (a PMask gizmo, for example) on SplatRender's position
+  and normal passes (`position_channels`, `normal_channels`) works too, enough for solid things;
+  on soft, see-through things DBS_SplatMatte keeps the splat's own soft edges.
 - Fix: the `points` input now takes the new 3D system's tracker points (GeoCameraTrackerPoints,
   read from the node's USD stage: every Points prim, in world space). Before, only the classic
   CameraTrackerPointCloud worked and the export failed with "gives no points". The points are
