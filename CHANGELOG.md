@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-08)
 - DBS_SplatMatte, a new node (DBS > DBS_SplatMatte): a matte of what a FieldShape holds in the
   splat, rendered through the track camera. 'make matte' writes a copy of the splat with the
   splats inside the shape white and the rest opaque black (SH degree 0), so what stands in front
