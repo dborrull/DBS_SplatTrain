@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+- HDR (EXR), Spirula only (in 'advanced'): the export writes the plate as linear EXR in
+  scene_linear (`DBS_export_shot.py --hdr`, `dbs_colour.json` in the dataset), and Spirula trains
+  with its 'hdr' preset in scene_linear's gamut (ACEScg or Rec.709), so the splat keeps values
+  above 1 and comes back with no colour conversion. Named `splat_spirula_hdr_<steps>.ply`: the node
+  and its 3D setups set their OCIOColorSpace from the name. Training checks that the export
+  matches the HDR setting. Not with set photos.
+- Spirula: images cached in RAM for EXR (its disk cache crashes on exit after an EXR training),
+  and a splat Spirula marks completed in run.json is kept even if it crashes on exit.
+- 3D setup: its colour node is named after its GeoImport (`DBS_Splat3D_colour`), so changing the
+  splat updates it.
+
 ## 0.4.0 (2026-12-08)
 - DBS_SplatMatte, a new node (DBS > DBS_SplatMatte): a matte of what a FieldShape holds in the
   splat, rendered through the track camera. 'make matte' writes a copy of the splat with the

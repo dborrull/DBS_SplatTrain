@@ -37,3 +37,50 @@ def pick_srgb(values):
         if c.lower() in names:
             return names[c.lower()]
     return None
+
+
+# ---- HDR (Spirula, EXR) -------------------------------------------------------------------
+# The plate is written as linear EXR in scene_linear (a role in every config), and Spirula is
+# told the gamut scene_linear stands for, so the splat's colours are scene_linear themselves:
+# no conversion when it comes back. The gamut is read from the role's entry in a Write's
+# colorspace knob: 'scene_linear\tscene_linear (ACEScg)' (Nuke's ACES configs) or
+# 'scene_linear\tscene_linear (linear)' (nuke-default, linear Rec.709).
+
+SPIRULA_GAMUTS = {"acescg": "ACEScg", "aces2065-1": "ACES2065-1", "linear": "Rec.709",
+                  "linear rec.709 (srgb)": "Rec.709", "linear rec.2020": "Rec.2020",
+                  "linear adobergb": "AdobeRGB"}
+HDR_TAG = "_hdr"                       # in the splat's file name: its colours are scene_linear
+
+
+def role_target(values, role=SCENE_LINEAR):
+    """The colour space an OCIO role points to, from a colorspace knob's values(), or None."""
+    for v in values:
+        parts = v.split("\t")
+        if parts[0].strip() == role and len(parts) > 1 and "(" in parts[1]:
+            return parts[1][parts[1].index("(") + 1:parts[1].rindex(")")].strip()
+    return None
+
+
+def spirula_gamut(values):
+    """Spirula's --image-color-gamut for scene_linear, or None if Spirula has no such gamut."""
+    target = role_target(values)
+    if target is None:
+        return None
+    names = knob_names(values)
+    keys = [target.lower()] + [a for a, n in names.items() if n == names.get(target.lower())]
+    for k in keys:
+        if k in SPIRULA_GAMUTS:
+            return SPIRULA_GAMUTS[k]
+    return None
+
+
+def splat_is_linear(path):
+    """A splat trained in HDR: its colours are scene_linear, not sRGB (see HDR_TAG)."""
+    import os
+    return HDR_TAG in os.path.basename(path or "")
+
+
+def splat_colorspace(path):
+    """The colour space a rendered splat comes in, for the OCIOColorSpace that brings it to
+    scene_linear (scene_linear -> scene_linear does nothing)."""
+    return SCENE_LINEAR if splat_is_linear(path) else SRGB_ROLE

@@ -22,7 +22,7 @@ import time
 
 import nuke
 
-from . import postshot, spirula, splat_ply
+from . import colour, dataset, postshot, spirula, splat_ply
 from .colour import SRGB_ROLE
 from .template import node_template
 
@@ -123,6 +123,25 @@ def _check_trainer(node):
     elif not os.path.isfile(_brush_path(node)):
         raise SplatError("Brush not found (%s). Run install.bat in the DBS_SplatTrain folder, or set "
                          "'brush' in the Settings tab." % _fwd(_brush_path(node)))
+
+
+def _hdr(node):
+    return "hdr" in node.knobs() and bool(node["hdr"].value())
+
+
+def _check_hdr(node):
+    """HDR trains only with Spirula, and on the shot's frames only (photos are sRGB JPGs)."""
+    if not _hdr(node):
+        return
+    if _trainer(node) != "Spirula":
+        raise SplatError("HDR (EXR) trains only with Spirula: pick Spirula as the trainer, or turn HDR off.")
+    if _photos_dir(node):
+        raise SplatError("HDR does not take set photos yet: clear 'photos folder', or turn HDR off.")
+
+
+def _n_images(data):
+    return len(glob.glob(os.path.join(data, "images", "*.png")) +
+               glob.glob(os.path.join(data, "images", "*.exr")))
 
 
 def _check_colmap(node):
@@ -324,6 +343,8 @@ def _start_export(node, then=None):
         cmd.append("--mask=%s" % mask)
     if "skip_blurry" in node.knobs() and node["skip_blurry"].value():
         cmd.append("--sharpest")
+    if _hdr(node):
+        cmd.append("--hdr")
     log = os.path.join(out, "export.log")
     step = max(1, int(node["step"].value()))
     expected = len(range(first, last + 1, step)) if first and last >= first else 0
@@ -332,7 +353,7 @@ def _start_export(node, then=None):
              "exporting")
 
     def poll(sec):
-        n = len(glob.glob(os.path.join(data, "images", "*.png")))
+        n = _n_images(data)
         m = len(glob.glob(os.path.join(data, "masks", "*")))
         if m:
             what = "masks: %d%s" % (m, " / %d" % expected if expected else "")
@@ -346,7 +367,7 @@ def _start_export(node, then=None):
                  min(100, pct) if pct is not None else None, "exporting")
 
     def done(code, sec):
-        n = len(glob.glob(os.path.join(data, "images", "*.png")))
+        n = _n_images(data)
         ok = code == 0 and n > 0 and os.path.isfile(os.path.join(data, "sparse", "0", "images.bin"))
         if not ok:
             why = [l[5:] for l in _tail(log, 40).splitlines() if l.startswith("DBS: ") and "?" in l]
@@ -419,6 +440,7 @@ def _start_photos(node, then=None):
 
 @_guard
 def export(node):
+    _check_hdr(node)
     _check_colmap(node)                       # the photos follow the export
     _start_export(node)
 
@@ -448,6 +470,11 @@ def _start_train(node, then=None):
     data = os.path.join(out, "dataset")
     if not os.path.isfile(os.path.join(data, "sparse", "0", "images.bin")):
         raise SplatError("Nothing exported yet: press '1. export' first.")
+    _check_hdr(node)
+    linear = dataset.images_colour(data).get("images") == "linear"
+    if linear != _hdr(node):
+        raise SplatError("The exported frames are %s, but HDR is %s: press '1. export' again."
+                         % ("linear EXR" if linear else "sRGB PNG", "on" if _hdr(node) else "off"))
     if _trainer(node) == "Postshot":
         return _start_train_postshot(node, out, data, then)
     if _trainer(node) == "Spirula":
@@ -574,25 +601,32 @@ def _start_train_spirula(node, out, data, then=None):
     exports = os.path.join(out, "splats")
     if not os.path.isdir(exports):
         os.makedirs(exports)
-    run = "spirula_%d_training" % steps
+    gamut = dataset.images_colour(data).get("gamut") if _hdr(node) else None
+    kind = "spirula" + (colour.HDR_TAG if gamut else "")    # splat_spirula_hdr_<steps>.ply: linear colours
+    run = "%s_%d_training" % (kind, steps)
     if os.path.isdir(os.path.join(exports, run)):
         shutil.rmtree(os.path.join(exports, run), ignore_errors=True)
-    cmd = spirula.command(exe, data, exports, run, steps, int(node["max_res"].value()), max_splats, sh)
+    cmd = spirula.command(exe, data, exports, run, steps, int(node["max_res"].value()), max_splats, sh,
+                          hdr_gamut=gamut)
     log = os.path.join(out, "train.log")
-    _running(node, "Training with Spirula...", "starting (it reads the images first)", 0, "training 0%")
+    who = "Spirula (HDR)" if gamut else "Spirula"
+    _running(node, "Training with %s..." % who, "starting (it reads the images first)", 0, "training 0%")
 
     def poll(sec):
         pct, left = spirula.progress(log)
-        _running(node, "Training with Spirula...", "%s%s" % (_minutes(sec),
+        _running(node, "Training with %s..." % who, "%s%s" % (_minutes(sec),
                  ", about %s left" % left if left else ""), pct, "training %d%%" % pct)
 
     def done(code, sec):
         part = spirula.result(exports, run)
+        if code != 0 and os.path.isfile(part) and spirula.completed(exports, run):
+            _log("Spirula exited with code %d after the training completed: splat kept" % code)
+            code = 0
         if code != 0 or not os.path.isfile(part):
             _set_status(node, "<font color=orange>training failed: see %s</font>" % _fwd(log), "training failed")
             _log("training failed:\n" + spirula.log_text(log)[-1500:])
             return
-        name = os.path.join(exports, "splat_spirula_%d.ply" % steps)
+        name = os.path.join(exports, "splat_%s_%d.ply" % (kind, steps))
         try:
             os.replace(part, name)
         except OSError as e:                 # e.g. the old one open elsewhere: use it where it is
@@ -600,7 +634,7 @@ def _start_train_spirula(node, out, data, then=None):
             name = part
         else:
             shutil.rmtree(os.path.join(exports, run), ignore_errors=True)
-        _trained(node, name, steps, sec, then, "Spirula")
+        _trained(node, name, steps, sec, then, who)
 
     _run_async(node, cmd, log, done, poll)
 
@@ -691,14 +725,15 @@ push 0
  OCIOColorSpace {
   in_colorspace %(srgb)s
   out_colorspace scene_linear
-  label "splat colours are sRGB"
-  name DBS_SplatFromSRGB
+  label "splat colours are %(what)s"
+  name %(geo)s_colour
   xpos %(x)d
   ypos %(y2)d
  }
 """ % dict(cam="push [node %s]\n" % cam if cam else "push 0\n", node=node.name(),
            file=_nk_quote(path), geo=geo,
-           srgb=SRGB_ROLE, x=x + 250, y0=y - 120, y1=y - 20, y2=y + 30)
+           srgb=colour.splat_colorspace(path), what="linear" if colour.splat_is_linear(path) else "sRGB",
+           x=x + 250, y0=y - 120, y1=y - 20, y2=y + 30)
     tmp = os.path.join(_temp_dir(), "DBS_SplatTrain_3d.nk")
     with open(tmp, "w") as f:
         f.write(text)
@@ -791,15 +826,19 @@ def _apply_splat(node):
     ("I'm already executing something else"). By name only: no Node objects."""
     path, proxy = _active_splat(node)
     parent = node.fullName().rpartition(".")[0]
-    targets = [_root_path(parent, node.name() + ".DBS_Splat")]
+    inside = _root_path(parent, node.name())
+    targets = [(inside + ".DBS_Splat", inside + ".DBS_FromSRGB")]
     if "dbs_3d" in node.knobs():
-        targets += ["root." + t for t in node["dbs_3d"].value().split()]
-    for t in targets:
+        targets += [("root." + t, "root." + t + "_colour") for t in node["dbs_3d"].value().split()]
+    cs = colour.splat_colorspace(path)       # sRGB, or scene_linear for an HDR splat
+    for t, c in targets:
         if not nuke.exists(t):
             continue
         try:
             if nuke.tcl("value %s.file" % t) != path:
                 nuke.knob(t + ".file", path)
+            if nuke.exists(c) and nuke.tcl("value %s.in_colorspace" % c) != cs:
+                nuke.knob(c + ".in_colorspace", cs)
         except Exception as e:
             _log("could not update %s: %s" % (t, e))
     if "dbs_mode" in node.knobs():
@@ -821,11 +860,13 @@ def knob_changed(node, knob):
 
 
 def _trainer_knobs(node):
-    """Postshot's own knobs show only when it is the trainer."""
+    """Postshot's own knobs show only when it is the trainer; HDR only with Spirula."""
     on = _trainer(node) == "Postshot"
     for k in ("grp_postshot", "grp_postshot_end", "div_postshot", "ps_profile", "anti_aliasing", "photo_comp"):
         if k in node.knobs():
             node[k].setVisible(on)
+    if "hdr" in node.knobs():
+        node["hdr"].setVisible(_trainer(node) == "Spirula")
 
 
 # ---- all, stop ----------------------------------------------------------------------------
@@ -833,6 +874,7 @@ def _trainer_knobs(node):
 @_guard
 def run_all(node):
     _check_trainer(node)                      # before the export: no minutes lost
+    _check_hdr(node)
     _check_colmap(node)
     _start_export(node, then=_start_train)      # training shows the splat when it ends
 

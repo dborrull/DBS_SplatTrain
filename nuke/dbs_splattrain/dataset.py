@@ -14,6 +14,18 @@ import math
 import os
 import struct
 
+COLOUR_FILE = "dbs_colour.json"        # {"images": "srgb"} or {"images": "linear", "gamut": ...}
+
+
+def images_colour(data_dir):
+    """What the export wrote: {"images": "srgb"} (PNG) or {"images": "linear", "gamut": g} (EXR,
+    --hdr). Datasets from before 0.5.0 have no file: sRGB PNG."""
+    try:
+        with open(os.path.join(data_dir, COLOUR_FILE)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"images": "srgb"}
+
 
 def intrinsics(cam):
     """-> (fx, fy, cx, cy) in pixels, square pixels. Principal point follows AutoProjection's

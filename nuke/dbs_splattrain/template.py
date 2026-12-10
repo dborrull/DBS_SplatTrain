@@ -4,7 +4,8 @@
 
 Inside: the plate passes through until a splat is loaded; then the splat (GeoImport) is
 rendered through the 'cam' input (SplatRender: scene on input 2, camera on input 1) and
-brought from sRGB to scene_linear (the trainers learn from sRGB PNGs)."""
+brought from sRGB to scene_linear (the trainers learn from sRGB PNGs); an HDR splat (Spirula, linear
+EXR) is already scene_linear, and DBS_FromSRGB is set to scene_linear -> scene_linear."""
 
 from . import __version__
 
@@ -46,6 +47,11 @@ TIPS = {
                  "background splats.",
     "photo_comp": "Postshot only: photometric compensation, evens out exposure between frames and set "
                   "photos.",
+    "hdr": "Spirula only: train from the plate in linear light (EXR, scene_linear) instead of 8-bit sRGB. "
+           "The splat keeps what goes above 1 (sky, lamps, reflections) and comes back in "
+           "scene_linear with no colour conversion. Its file is named splat_spirula_hdr_<steps>.ply. "
+           "Set the plate's Read to the right colour space first. Change it, then export again. "
+           "Not with set photos.",
     "max_res": "Images bigger than this are scaled down for training.",
     "work_dir": "Folder for the dataset and the trained splats. Empty = next to the script, in "
                 "DBS_SplatTrain/<node name>.",
@@ -122,6 +128,7 @@ Group {
  sh_degree 3
  addUserKnob {6 skip_blurry l "skip blurry frames" +STARTLINE%(skip_blurry_t)s}
  skip_blurry true
+ addUserKnob {6 hdr l "HDR (EXR)" -STARTLINE%(hdr_t)s}
  addUserKnob {20 grp_advanced_end n -1}
  addUserKnob {20 grp_photos l "add photos (optional)" n 2}
  addUserKnob {2 photos_dir l "photos folder"%(photos_dir_t)s}

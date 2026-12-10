@@ -4,7 +4,7 @@
 
 "C:/Program Files/Nuke17.1v1/Nuke17.1.exe" --nc -t tools/DBS_export_shot.py <script.nk> <read>
     <camera> <out_dir> [--points=CameraTrackerPointCloud1] [--mask=Roto1] [--first=F] [--last=L]
-    [--step=N] [--sharpest] [--format=colmap|nerfstudio]
+    [--step=N] [--sharpest] [--format=colmap|nerfstudio] [--hdr]
     (always '=': Nuke eats loose numbers as a frame range)
 
 <read>: the plate node (undistorted: the dataset cameras are pinhole). <camera>: the tracked camera
@@ -13,8 +13,10 @@
 Brush). Frames first..last every step (default: the read's range, every frame).
 --sharpest: in each group of 'step' frames, export the sharpest one instead of the first (skips
 frames with motion blur; measured by tools/DBS_frame_sharpness.py in a second Nuke terminal).
+--hdr: write the frames as linear EXR (half float, scene_linear) instead of sRGB PNG, for Spirula's
+HDR training; dbs_colour.json in out_dir says which (and scene_linear's gamut).
 
-Writes out_dir/images/frame_NNNN.png (sRGB), out_dir/masks/..., the cameras (COLMAP binary in
+Writes out_dir/images/frame_NNNN.png (sRGB; .exr with --hdr), out_dir/masks/..., the cameras (COLMAP binary in
 sparse/0, or transforms.json) and out_dir/../<name>_points.ply to compare in Nuke.
 Non-pixel-aspect plates (e.g. 1280x1080 at 1.5) are stretched to square pixels (1920x1080).
 Non-commercial allows about 10 Python Node objects per session: this uses at most 9.
@@ -113,8 +115,9 @@ def tracker_points(src, frame):
 MASK_EXPR = "clamp((1-a)*0.99+random(x,y,0)*0.01)"
 
 
-def render(src, path, frames, expr=None, square=None):
-    """square: (width, height) to stretch a non-square-pixel plate to (Brush needs square pixels)."""
+def render(src, path, frames, expr=None, square=None, hdr=False):
+    """square: (width, height) to stretch a non-square-pixel plate to (Brush needs square pixels).
+    hdr: linear EXR in scene_linear (half float) instead of sRGB PNG; returns (seconds, gamut)."""
     node = src
     if expr is not None:                     # mask alpha -> rgb, inverted (black = ignored)
         node = nuke.nodes.Expression(expr0=expr, expr1=expr, expr2=expr)
@@ -124,9 +127,18 @@ def render(src, path, frames, expr=None, square=None):
                                   box_height=square[1], resize="distort", black_outside=False)
         ref.setInput(0, node)
         node = ref
-    w = nuke.nodes.Write(file=path.replace("\\", "/"), file_type="png", channels="rgb")
+    w = nuke.nodes.Write(file=path.replace("\\", "/"), file_type="exr" if hdr else "png", channels="rgb")
+    gamut = None
     if expr is not None and "raw" in w.knobs():
         w["raw"].setValue(True)              # mask values as they are, no colour transform
+    elif hdr:
+        gamut = colour.spirula_gamut(w["colorspace"].values())
+        if gamut is None:
+            sys.exit("DBS: HDR: Spirula has no gamut for this config's scene_linear (%s)?"
+                     % colour.role_target(w["colorspace"].values()))
+        w["colorspace"].setValue(colour.SCENE_LINEAR)
+        w["datatype"].setValue("16 bit half")
+        print("DBS: HDR: linear EXR, scene_linear gamut", gamut)
     else:
         # The same sRGB the node's DBS_FromSRGB undoes on the rendered splat (name per OCIO config).
         name = colour.pick_srgb(w["colorspace"].values())
@@ -137,7 +149,7 @@ def render(src, path, frames, expr=None, square=None):
     w.setInput(0, node)
     t0 = time.time()
     nuke.executeMultiple([w], [(f, f, 1) for f in frames])
-    return time.time() - t0
+    return time.time() - t0, gamut
 
 
 def main():
@@ -151,6 +163,7 @@ def main():
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--sharpest", action="store_true")
     ap.add_argument("--format", choices=("colmap", "nerfstudio"), default="colmap")
+    ap.add_argument("--hdr", action="store_true")
     a = ap.parse_args(sys.argv[1:])
 
     nuke.scriptOpen(a.script)
@@ -181,14 +194,17 @@ def main():
     print("DBS: %d frames (%d-%d step %d), %dx%d -> %s" % (len(frames), first, last, a.step, w, h, out))
 
     pts = tracker_points(nuke.toNode(a.points), frames[0]) if a.points else []   # before the long render
-    sec = render(read, os.path.join(out, "images", "frame_####.png"), frames, square=square)
+    ext = "exr" if a.hdr else "png"
+    sec, gamut = render(read, os.path.join(out, "images", "frame_####." + ext), frames, square=square, hdr=a.hdr)
     print("DBS: images rendered in %.1f s" % sec)
+    with open(os.path.join(out, dataset.COLOUR_FILE), "w") as f:
+        json.dump({"images": "linear", "gamut": gamut} if a.hdr else {"images": "srgb"}, f)
     if a.mask:
-        sec = render(nuke.toNode(a.mask), os.path.join(out, "masks", "frame_####.png"), frames, expr=MASK_EXPR,
+        sec, _ = render(nuke.toNode(a.mask), os.path.join(out, "masks", "frame_####.png"), frames, expr=MASK_EXPR,
                      square=square)
         print("DBS: masks rendered in %.1f s" % sec)
 
-    cams = [camera_at(cam, f, "frame_%04d.png" % f, w, h) for f in frames]
+    cams = [camera_at(cam, f, "frame_%04d.%s" % (f, ext), w, h) for f in frames]
     print("DBS: %d cameras, %d tracker points" % (len(cams), len(pts)))
     if a.format == "colmap":
         print("DBS: wrote", dataset.write_colmap(out, cams, pts))

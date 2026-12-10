@@ -124,8 +124,7 @@ in **trainer** at any time.
 - **Spirula** (free, open source; `install.bat` gets it). The node runs it with its
   calibration correction off: on (Spirula's default), it refines the cameras while training, so
   its splat fits those cameras instead of the track's and lands up to ~4 px off in the corners in
-  Nuke. It also reads EXR and can train HDR (linear ACEScg) splats, which the node does not use
-  yet.
+  Nuke. Only Spirula shows **HDR (EXR)**, in **advanced** (see Colour).
 - **Brush** (free, open source; `install.bat` gets it if you say yes): for example if Spirula
   does not run on your machine.
 
@@ -199,7 +198,23 @@ The proxy knobs are on nodes created from this version on: older nodes keep work
 
 Brush learns from sRGB PNGs. The export writes the plate through the OCIO role `texture_paint`
 (sRGB in Nuke's default and ACES configs) and the node turns the rendered splat back from it to
-`scene_linear`, so it matches the plate in any working space.
+`scene_linear`, so it matches the plate in any working space. 8-bit sRGB clips at 1: sky, lamps
+and reflections above it come out flat in the splat.
+
+**HDR (EXR)**, Spirula only (in **advanced**): the export writes the plate as linear EXR (half
+float) in `scene_linear`, and Spirula trains a linear splat in the same gamut (ACEScg in Nuke's
+ACES configs, linear Rec.709 in nuke-default). The splat keeps what goes above 1 and comes back
+in `scene_linear` with no conversion. Its file is `splat_spirula_hdr_<steps>.ply`; the `_hdr` in
+the name is how the node and its 3D setups know not to turn it back from sRGB.
+
+- Set the plate's Read to the right colour space first (camera log, ACES, linear...): the plate
+  must look right in the viewer before the export.
+- Turning HDR on or off needs a new export.
+- Not with set photos yet.
+- Spirula keeps the images in RAM for it (about 1 GB per 40 frames at 1920x1080): with its disk
+  cache, v2026.11.27 crashes on exit after an EXR training (the splat is written first).
+- Checked on the park shot (a phone clip, so nothing above 1): same colours as the sRGB path,
+  within 2 %. Not yet checked on footage with real highlights.
 
 ### Command line
 
