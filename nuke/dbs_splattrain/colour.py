@@ -84,3 +84,18 @@ def splat_colorspace(path):
     """The colour space a rendered splat comes in, for the OCIOColorSpace that brings it to
     scene_linear (scene_linear -> scene_linear does nothing)."""
     return SCENE_LINEAR if splat_is_linear(path) else SRGB_ROLE
+
+
+# The script's colour management, so a Nuke terminal that does not open the script (photo work,
+# tools/DBS_hdr_images.py) uses the same OCIO config: its knobs on the root.
+OCIO_KNOBS = ("colorManagement", "OCIO_config", "customOCIOConfigPath", "workingSpaceLUT")
+
+
+def root_ocio(root):
+    return {k: root[k].value() for k in OCIO_KNOBS if k in root.knobs()}
+
+
+def set_root_ocio(root, values):
+    for k in OCIO_KNOBS:                 # in this order: the config before the working space
+        if k in values and k in root.knobs() and values[k] != "":
+            root[k].setValue(values[k])

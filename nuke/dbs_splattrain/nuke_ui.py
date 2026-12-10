@@ -130,13 +130,9 @@ def _hdr(node):
 
 
 def _check_hdr(node):
-    """HDR trains only with Spirula, and on the shot's frames only (photos are sRGB JPGs)."""
-    if not _hdr(node):
-        return
-    if _trainer(node) != "Spirula":
+    """HDR trains only with Spirula."""
+    if _hdr(node) and _trainer(node) != "Spirula":
         raise SplatError("HDR (EXR) trains only with Spirula: pick Spirula as the trainer, or turn HDR off.")
-    if _photos_dir(node):
-        raise SplatError("HDR does not take set photos yet: clear 'photos folder', or turn HDR off.")
 
 
 def _n_images(data):
@@ -408,7 +404,9 @@ def _start_photos(node, then=None):
     colmap = _colmap_path(node)
     out = _work_dir(node)
     data = os.path.join(out, "dataset")
-    cmd = _python() + [PHOTO_ADDER, data, photos, "--colmap=%s" % colmap]
+    cmd = _python() + [PHOTO_ADDER, data, photos, "--colmap=%s" % colmap, "--nuke=%s" % nuke.EXE_PATH]
+    if nuke.env.get("nc"):
+        cmd.append("--nc")                    # EXR previews and HDR photos are made in a Nuke terminal
     log = os.path.join(out, "photos.log")
     _running(node, "Placing the photos with COLMAP...", "a few minutes", None, "placing photos")
 

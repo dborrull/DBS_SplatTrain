@@ -6,7 +6,14 @@
   with its 'hdr' preset in scene_linear's gamut (ACEScg or Rec.709), so the splat keeps values
   above 1 and comes back with no colour conversion. Named `splat_spirula_hdr_<steps>.ply`: the node
   and its 3D setups set their OCIOColorSpace from the name. Training checks that the export
-  matches the HDR setting. Not with set photos.
+  matches the HDR setting.
+- Set photos: EXR photos too, and photos with HDR. COLMAP gets 8-bit sRGB previews of the EXRs
+  (frames of an HDR dataset, EXR photos) made in a Nuke terminal (`tools/DBS_hdr_images.py`);
+  in an HDR dataset every placed photo is then undistorted by Nuke in float (an STMap of COLMAP's
+  SIMPLE_RADIAL -> PINHOLE, checked against COLMAP's own undistortion: 0.5 % mean difference, no
+  shift) and written as linear EXR. Images are read with their colour space set (EXR:
+  scene_linear, others: sRGB), not the Read's default (matte_paint in the ACES configs). The export
+  records the script's OCIO settings in `dbs_colour.json`, so that Nuke terminal uses them.
 - Spirula: images cached in RAM for EXR (its disk cache crashes on exit after an EXR training),
   and a splat Spirula marks completed in run.json is kept even if it crashes on exit.
 - 3D setup: its colour node is named after its GeoImport (`DBS_Splat3D_colour`), so changing the

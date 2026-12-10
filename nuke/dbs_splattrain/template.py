@@ -20,7 +20,7 @@ TIPS = {
     "skip_blurry": "In each group of N frames, export the sharpest one instead of the first. Helps "
                    "with fast camera moves and motion blur (the export takes about 30 s more for "
                    "400 frames).",
-    "photos_dir": "Optional: a folder of still photos of the set (.jpg .png .tif, any names, same lens "
+    "photos_dir": "Optional: a folder of still photos of the set (.jpg .png .tif .exr, any names, same lens "
                   "for all of them; subfolders are left out). Pick the folder, or any photo in it. After "
                   "the export, COLMAP places them in the track's world, without moving the track "
                   "cameras, and the splat trains on the frames and the photos. Close-ups that show "
@@ -51,7 +51,7 @@ TIPS = {
            "The splat keeps what goes above 1 (sky, lamps, reflections) and comes back in "
            "scene_linear with no colour conversion. Its file is named splat_spirula_hdr_<steps>.ply. "
            "Set the plate's Read to the right colour space first. Change it, then export again. "
-           "Not with set photos.",
+           "Set photos work too (EXR photos are read as scene_linear).",
     "max_res": "Images bigger than this are scaled down for training.",
     "work_dir": "Folder for the dataset and the trained splats. Empty = next to the script, in "
                 "DBS_SplatTrain/<node name>.",

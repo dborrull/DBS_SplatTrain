@@ -103,6 +103,12 @@ Placing them takes a few minutes (2.5 min for 140 frames and 49 photos on an RTX
 - Each photo needs enough in common with the video or other photos. A close-up of a cushion
   alone is not placed; take a wider one of the same place first.
 - Photos are not masked: keep moving things out of them.
+- JPG, PNG, TIFF or EXR. COLMAP reads 8-bit images only, so Nuke makes 8-bit sRGB copies of
+  EXRs for it (a Nuke terminal, in the script's OCIO config). An EXR photo is read as
+  `scene_linear`: export it that way (from DaVinci Resolve, for example, in the same colour
+  space as the plate). With **HDR** on, every placed photo is undistorted by Nuke in float and
+  trained as linear EXR, so EXR photos keep their highlights; JPGs come in as linear too, but
+  clipped at 1.
 - In a first indoor test (15 s phone video, 49 photos, 35 placed), video + photos was 1.5 to
   2.5 dB better on the track frames, with less motion-blur smear and sharper detail; the splat
   was about 4 times bigger (650k splats) and took twice as long to train.
@@ -210,7 +216,6 @@ the name is how the node and its 3D setups know not to turn it back from sRGB.
 - Set the plate's Read to the right colour space first (camera log, ACES, linear...): the plate
   must look right in the viewer before the export.
 - Turning HDR on or off needs a new export.
-- Not with set photos yet.
 - Spirula keeps the images in RAM for it (about 1 GB per 40 frames at 1920x1080): with its disk
   cache, v2026.11.27 crashes on exit after an EXR training (the splat is written first).
 - Checked on the park shot (a phone clip, so nothing above 1): same colours as the sRGB path,

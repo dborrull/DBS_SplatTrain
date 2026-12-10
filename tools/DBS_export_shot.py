@@ -198,7 +198,9 @@ def main():
     sec, gamut = render(read, os.path.join(out, "images", "frame_####." + ext), frames, square=square, hdr=a.hdr)
     print("DBS: images rendered in %.1f s" % sec)
     with open(os.path.join(out, dataset.COLOUR_FILE), "w") as f:
-        json.dump({"images": "linear", "gamut": gamut} if a.hdr else {"images": "srgb"}, f)
+        info = {"images": "linear", "gamut": gamut} if a.hdr else {"images": "srgb"}
+        info["ocio"] = colour.root_ocio(nuke.root())   # for later Nuke work on photos
+        json.dump(info, f)
     if a.mask:
         sec, _ = render(nuke.toNode(a.mask), os.path.join(out, "masks", "frame_####.png"), frames, expr=MASK_EXPR,
                      square=square)
