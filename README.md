@@ -209,8 +209,9 @@ and reflections above it come out flat in the splat.
 
 **HDR (EXR)**, Spirula only (in **advanced**): the export writes the plate as linear EXR (half
 float) in `scene_linear`, and Spirula trains a linear splat in the same gamut (ACEScg in Nuke's
-ACES configs, linear Rec.709 in nuke-default). The splat keeps what goes above 1 and comes back
-in `scene_linear` with no conversion. Its file is `splat_spirula_hdr_<steps>.ply`; the `_hdr` in
+ACES configs, linear Rec.709 in nuke-default). It comes back in `scene_linear` with no
+conversion, and it can hold values above 1, but strong highlights come out lower than in the
+plate (see below). Its file is `splat_spirula_hdr_<steps>.ply`; the `_hdr` in
 the name is how the node and its 3D setups know not to turn it back from sRGB.
 
 - Set the plate's Read to the right colour space first (camera log, ACES, linear...): the plate
@@ -219,7 +220,13 @@ the name is how the node and its 3D setups know not to turn it back from sRGB.
 - Spirula keeps the images in RAM for it (about 1 GB per 40 frames at 1920x1080): with its disk
   cache, v2026.11.27 crashes on exit after an EXR training (the splat is written first).
 - Checked on the park shot (a phone clip, so nothing above 1): same colours as the sRGB path,
-  within 2 %. Not yet checked on footage with real highlights.
+  within 2 %.
+- Highlights, checked on a backlit Nikon ZR shot (ACEScg EXR from DaVinci Resolve, 28 % of the
+  pixels above 1, sky median 4.2; a short test: 10 frames from a fixed camera, 5000 steps): mid
+  tones come back right, but the sky came back at a median of 1.1 (2.0 at the brightest). Part
+  of it is Spirula's per-image brightness correction (bilateral grid), which takes up highlights
+  while training: with it off the sky reached 1.5. Not yet checked with more steps or a moving
+  camera. So HDR keeps more than 8-bit sRGB (which stops at 1), but not the plate's full range.
 
 ### Command line
 

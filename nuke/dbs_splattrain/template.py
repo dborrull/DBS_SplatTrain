@@ -48,8 +48,8 @@ TIPS = {
     "photo_comp": "Postshot only: photometric compensation, evens out exposure between frames and set "
                   "photos.",
     "hdr": "Spirula only: train from the plate in linear light (EXR, scene_linear) instead of 8-bit sRGB. "
-           "The splat keeps what goes above 1 (sky, lamps, reflections) and comes back in "
-           "scene_linear with no colour conversion. Its file is named splat_spirula_hdr_<steps>.ply. "
+           "The splat comes back in scene_linear with no colour conversion and can hold values "
+           "above 1 (sky, lamps, reflections), though strong highlights come out lower than in the plate. Its file is named splat_spirula_hdr_<steps>.ply. "
            "Set the plate's Read to the right colour space first. Change it, then export again. "
            "Set photos work too (EXR photos are read as scene_linear).",
     "max_res": "Images bigger than this are scaled down for training.",

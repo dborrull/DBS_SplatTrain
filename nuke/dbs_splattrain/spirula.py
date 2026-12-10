@@ -22,7 +22,10 @@ Checked with v2026.11.27 on the exported park dataset (80 frames, 30000 steps, 3
 HDR (the node's 'HDR' option): the export writes linear EXR in scene_linear, and Spirula trains
 with its 'hdr' preset (linear splat colours, no clamp to 0-1), told that the EXRs and the splat
 are in scene_linear's gamut (ACEScg in Nuke's ACES configs, Rec.709 in nuke-default): the splat
-comes back in scene_linear, highlights above 1 included. The tracker points are grey sRGB.
+comes back in scene_linear. It holds values above 1, but strong highlights come out lower: on a
+backlit Nikon shot (sky median 4.2, 10 fixed-camera frames, 5000 steps) the sky came back at 1.1,
+1.5 with --use-bilateral-grid 0 (its per-image brightness grid takes up highlights). --use-ppisp 0
+crashes v2026.11.27 at start. The tracker points are grey sRGB.
 On EXR datasets v2026.11.27 crashes on exit (ACCESS_VIOLATION, after the splat and run.json are
 written) with its default disk image cache; '--cache-images cpu' (the images in RAM) exits cleanly
 (checked 2026-12-10 on the park shot, 40 EXR frames).

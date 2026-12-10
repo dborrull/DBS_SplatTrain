@@ -3,8 +3,9 @@
 ## Unreleased
 - HDR (EXR), Spirula only (in 'advanced'): the export writes the plate as linear EXR in
   scene_linear (`DBS_export_shot.py --hdr`, `dbs_colour.json` in the dataset), and Spirula trains
-  with its 'hdr' preset in scene_linear's gamut (ACEScg or Rec.709), so the splat keeps values
-  above 1 and comes back with no colour conversion. Named `splat_spirula_hdr_<steps>.ply`: the node
+  with its 'hdr' preset in scene_linear's gamut (ACEScg or Rec.709), so the splat comes back with
+  no colour conversion. It holds values above 1, but strong highlights come out lower than in the
+  plate (a backlit test: sky median 4.2 in the plate, 1.1 in the splat; see the README). Named `splat_spirula_hdr_<steps>.ply`: the node
   and its 3D setups set their OCIOColorSpace from the name. Training checks that the export
   matches the HDR setting.
 - Set photos: EXR photos too, and photos with HDR. COLMAP gets 8-bit sRGB previews of the EXRs
