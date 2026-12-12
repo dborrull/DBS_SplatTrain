@@ -124,8 +124,10 @@ in **trainer** at any time.
 - **Postshot** (needs Postshot Studio). A closed **postshot options** group shows, only for it:
   - **profile**: Splat3 (Postshot's default), Splat MCMC (spreads the splats another way) or
     Splat ADC (the classic method; no cap, so it ignores max splats).
-  - **anti-aliasing** (on by default): sharper, cleaner fine detail (leaves, grass, thin lines).
-    On the park shot it was the best of Postshot's options, for about 10 s more.
+  - **anti-aliasing** (off by default): Nuke's SplatRender has no anti-aliasing filter. It widens
+    every splat a little but does not lower its opacity to match, so a splat trained with
+    anti-aliasing renders in Nuke with its small splats bigger and more opaque than trained. Turn it
+    on only if the splat will be rendered in a program that applies anti-aliasing.
   - **photo compensation**: evens out exposure between frames and set photos.
 - **Spirula** (free, open source; `install.bat` gets it). The node runs it with its
   calibration correction off: on (Spirula's default), it refines the cameras while training, so

@@ -37,8 +37,8 @@ TIPS = {
                   "way: fewer streaks where the shot shows little (masked areas), but on the park shot "
                   "everything else came out softer, with doubled edges on buildings. "
                   "Splat ADC: the classic method, like Brush; it has no cap, so 'max splats' is ignored.",
-    "anti_aliasing": "Postshot only: train with anti-aliasing. Sharper, cleaner fine detail (leaves, grass, "
-                     "thin lines); on the park shot it was the best option, for about 10 s more.",
+    "anti_aliasing": "Postshot only: train with anti-aliasing. Off by default, because Nuke's SplatRender "
+                     "doesn't apply it. Turn it on if the splat will be rendered in another program that does.",
     "max_splats": "The most splats training may create (every trainer). 300000 is light in the viewer; "
                   "1000000+ for the finest detail. Postshot makes many small splats, so a proxy made "
                   "afterwards leaves holes: cap them here instead. 0 = the trainer's own limit.",
@@ -118,7 +118,6 @@ Group {
  addUserKnob {20 grp_postshot l "postshot options" +HIDDEN n 2}
  addUserKnob {4 ps_profile l profile +HIDDEN M {Splat3 "Splat MCMC" "Splat ADC"}%(ps_profile_t)s}
  addUserKnob {6 anti_aliasing l anti-aliasing +STARTLINE +HIDDEN%(anti_aliasing_t)s}
- anti_aliasing true
  addUserKnob {6 photo_comp l "photo compensation" -STARTLINE +HIDDEN%(photo_comp_t)s}
  addUserKnob {20 grp_postshot_end +HIDDEN n -1}
  addUserKnob {20 grp_advanced l advanced n 2}

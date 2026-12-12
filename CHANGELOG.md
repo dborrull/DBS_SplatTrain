@@ -17,6 +17,9 @@
   records the script's OCIO settings in `dbs_colour.json`, so that Nuke terminal uses them.
 - Spirula: images cached in RAM for EXR (its disk cache crashes on exit after an EXR training),
   and a splat Spirula marks completed in run.json is kept even if it crashes on exit.
+- Postshot: anti-aliasing is now off by default. Nuke's SplatRender has no anti-aliasing filter
+  (tested with tiny splats of known size and opacity: it widens each splat by about 0.3 px^2 but
+  does not lower its opacity), so an anti-aliased splat renders in Nuke without its filter.
 - 3D setup: its colour node is named after its GeoImport (`DBS_Splat3D_colour`), so changing the
   splat updates it.
 
